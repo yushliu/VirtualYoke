@@ -25,6 +25,7 @@ export interface Profile {
   version: 1;
   neutral: Pose;
   depthDeadband?: number;
+  rollDeadband?: number;
   pull: number;
   push: number;
   left: number;
@@ -40,10 +41,10 @@ function relative(n: Pose, p: Pose) {
     r = Math.log(p.scaleR / n.scaleR),
     z = (l + r) / 2;
   const mismatch = Math.max(
-    Math.abs(l - r) / 0.22,
-    Math.abs(Math.log(p.distance / n.distance) - z) / 0.27,
-    Math.abs(Math.log(p.shapeL / n.shapeL)) / 0.35,
-    Math.abs(Math.log(p.shapeR / n.shapeR)) / 0.35,
+    Math.abs(l - r) / 0.28,
+    Math.abs(Math.log(p.distance / n.distance) - z) / 0.32,
+    Math.abs(Math.log(p.shapeL / n.shapeL)) / 0.45,
+    Math.abs(Math.log(p.shapeR / n.shapeR)) / 0.45,
   );
   const angle = p.theta - n.theta;
   // A single changing palm can look like a full pitch command on a short calibration range.
@@ -56,15 +57,18 @@ function relative(n: Pose, p: Pose) {
     quality: Math.max(0, 1 - mismatch),
   };
 }
+function normalizedAxis(value: number, range: number, deadband: number) {
+  if (Math.abs(value) <= deadband || range <= deadband) return 0;
+  return clamp((-Math.sign(value) * (Math.abs(value) - deadband)) / (range - deadband));
+}
 export function axes(profile: Profile, p: Pose) {
   const { angle, z, sharedDepth, quality } = relative(profile.neutral, p);
   if (!(quality > 0)) return null;
-  const deadband = profile.depthDeadband ?? 0;
-  const range = Math.abs(z > 0 ? profile.push : profile.pull);
-  const pitch = (-Math.sign(z) * Math.max(0, Math.abs(sharedDepth) - deadband)) / (range - deadband);
+  const pitchRange = Math.abs(z > 0 ? profile.push : profile.pull);
+  const rollRange = Math.abs(angle > 0 ? profile.left : profile.right);
   return {
-    roll: clamp(-angle / (angle > 0 ? profile.left : -profile.right)) || 0,
-    pitch: clamp(pitch) || 0,
+    roll: normalizedAxis(angle, rollRange, profile.rollDeadband ?? 0),
+    pitch: normalizedAxis(sharedDepth, pitchRange, profile.depthDeadband ?? 0),
     quality,
     zProxy: z,
   };
@@ -76,7 +80,9 @@ export class Calibration {
   private lastValid = -Infinity;
   private neutral: Pose | undefined;
   private depthDeadband = 0.01;
-  private minDepthChange = 0.04;
+  private minDepthChange = 0.02;
+  private rollDeadband = Math.PI / 120;
+  private minTurnDegrees = 7;
   private limits = { pull: 0, push: 0, left: 0, right: 0 };
   private index = 0;
   private detail = '';
@@ -112,11 +118,12 @@ export class Calibration {
         version: 1,
         neutral: this.neutral!,
         depthDeadband: this.depthDeadband,
+        rollDeadband: this.rollDeadband,
         ...this.limits,
       };
   }
 
-  timeout(reason = this.detail || '请让双手入镜并保持动作，再点采集') {
+  timeout(reason = this.detail || '请让双手入镜并保持动作后重试') {
     this.finish(reason);
   }
 
@@ -125,7 +132,7 @@ export class Calibration {
     if (!this.collecting || !step || !Number.isFinite(t) || t <= this.last) return;
     this.last = t;
     // Keep brief misses, but never join two holds separated by a long loss.
-    if (t - this.lastValid > 250) {
+    if (t - this.lastValid > 500) {
       this.samples = [];
       this.value = 0;
       this.detail = '';
@@ -138,9 +145,10 @@ export class Calibration {
     this.lastValid = t;
     this.samples.push({ pose: p, t });
     const isNeutral = step === 'neutral';
-    const duration = isNeutral ? 2000 : 600;
+    const duration = isNeutral ? 800 : 300;
+    const minFrames = isNeutral ? 8 : 4;
     // A rolling window lets the pilot settle or correct direction during the same attempt.
-    const cutoff = t - (isNeutral ? 3000 : 900);
+    const cutoff = t - (isNeutral ? 1800 : 800);
     while (this.samples[0]!.t < cutoff) this.samples.shift();
     const elapsed = t - this.samples[0]!.t;
     const column = (k: keyof Pose) => this.samples.map((s) => s.pose[k]);
@@ -153,29 +161,38 @@ export class Calibration {
       const progress = 100 * Math.expm1(z) * (step === 'pull' ? -1 : 1);
       travel = (step === 'pull' ? '后拉' : '前推') + ' ' + progress.toFixed(1) + '%，目标 ' + percentage + '%';
     }
-    if (elapsed < duration || this.samples.length < (isNeutral ? 30 : 7)) {
-      const progress = Math.min(100, Math.round((100 * elapsed) / duration));
+    if (step === 'left' || step === 'right') {
+      const degrees = ((median(column('theta')) - this.neutral!.theta) * 180) / Math.PI;
+      travel = (step === 'left' ? '左转 ' : '右转 ') + (step === 'left' ? degrees : -degrees).toFixed(0) +
+        '°，目标 ' + this.minTurnDegrees + '°';
+    }
+    if (elapsed < duration || this.samples.length < minFrames) {
+      const fraction = Math.min(elapsed / duration, this.samples.length / minFrames);
+      const progress = Math.round(100 * fraction);
       this.message = [travel, '稳定采样 ' + progress + '%'].filter(Boolean).join(' · ');
       return;
     }
     const aggregate = { ...p };
     for (const k of Object.keys(p) as (keyof Pose)[]) aggregate[k] = median(column(k));
-    const spread = (k: keyof Pose) => quantile(column(k), 0.9) - quantile(column(k), 0.1);
+    const spread = (k: keyof Pose) => quantile(column(k), 0.8) - quantile(column(k), 0.2);
     let reason = '';
     if (
-      spread('theta') > (isNeutral ? 0.10 : 0.18) ||
-      spread('scaleL') > (isNeutral ? 0.09 : 0.13) * aggregate.scaleL ||
-      spread('scaleR') > (isNeutral ? 0.09 : 0.13) * aggregate.scaleR ||
-      spread('distance') > (isNeutral ? 0.10 : 0.15) * aggregate.distance
+      spread('theta') > (isNeutral ? 0.16 : 0.25) ||
+      spread('scaleL') > (isNeutral ? 0.12 : 0.19) * aggregate.scaleL ||
+      spread('scaleR') > (isNeutral ? 0.12 : 0.19) * aggregate.scaleR ||
+      spread('distance') > (isNeutral ? 0.15 : 0.22) * aggregate.distance
     ) reason = '到舒服的位置后停一下';
     if (isNeutral) {
-      if (Math.abs(aggregate.theta) > 0.25) reason = '中立时请保持双手水平';
+      if (Math.abs(aggregate.theta) > Math.PI / 7) reason = '中立时请保持双手水平';
       if (!reason) {
         this.neutral = aggregate;
         const deviations = this.samples.map(({ pose }) => Math.abs(meanLogScale(aggregate, pose)));
-        const jitter = quantile(deviations, 0.9);
+        const jitter = quantile(deviations, 0.75);
         this.depthDeadband = Math.max(0.01, jitter);
-        this.minDepthChange = Math.max(4, Math.ceil(100 * Math.expm1(2.5 * jitter))) / 100;
+        this.minDepthChange = Math.max(2, Math.ceil(100 * Math.expm1(1.6 * jitter))) / 100;
+        const tilt = this.samples.map(({ pose }) => Math.abs(pose.theta - aggregate.theta));
+        this.rollDeadband = Math.max(Math.PI / 120, quantile(tilt, 0.75));
+        this.minTurnDegrees = Math.max(7, Math.ceil((1.6 * this.rollDeadband * 180) / Math.PI));
       }
     } else {
       const n = this.neutral!;
@@ -184,16 +201,17 @@ export class Calibration {
       if (!quality) reason = '让双掌朝向相近，两手一起移动';
       else if (depth) {
         const sign = step === 'pull' ? -1 : 1;
-        const weakerHand = Math.min(
-          sign * (aggregate.scaleL / n.scaleL - 1),
-          sign * (aggregate.scaleR / n.scaleR - 1),
-        );
-        if (Math.abs(angle) > 0.28) reason = '推拉时把双手放平一些';
+        // Count simultaneous motion so alternating single-hand outliers cannot form a two-hand endpoint.
+        const bilateralFrames = this.samples.filter(({ pose }) =>
+          Math.min(sign * (pose.scaleL / n.scaleL - 1), sign * (pose.scaleR / n.scaleR - 1)) >= this.minDepthChange / 4,
+        ).length;
+        if (Math.abs(angle) > 0.42) reason = '推拉时把双手放平一些';
         else if (sign * Math.expm1(z) + 1e-9 < this.minDepthChange)
           reason = step === 'pull' ? '请把双手再往胸前收一点，远离镜头' : '请把双手再往镜头推一点';
-        else if (weakerHand < this.minDepthChange / 3) reason = '请让两只手都一起前后移动';
-      } else if (Math.abs(z) > 0.12 || (step === 'left' ? angle : -angle) < Math.PI / 12)
-        reason = '保持前后位置，向指定方向转动至少 15°';
+        else if (bilateralFrames <= this.samples.length / 2 || Math.abs(sharedDepth) <= this.depthDeadband)
+          reason = '请让两只手都一起前后移动';
+      } else if (Math.abs(z) > 0.20 || ((step === 'left' ? angle : -angle) * 180) / Math.PI + 1e-8 < this.minTurnDegrees)
+        reason = '保持前后位置，轻轻向' + (step === 'left' ? '左' : '右') + '转一点';
       if (!reason) this.limits[step] = depth ? sharedDepth : angle;
     }
     if (reason) {

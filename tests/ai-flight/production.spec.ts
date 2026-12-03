@@ -58,7 +58,7 @@ test('T32–T36 production calibration, exclusive controls, bounded adjustment, 
     await pose(scale, angle);
     await page.clock.runFor(ms);
     if (scale === 0.99) {
-      await expect(page.locator('#yoke-message')).toContainText('目标 4%');
+      await expect(page.locator('#yoke-message')).toContainText('目标 2%');
       await pose(0.95, 0.16);
       await page.clock.runFor(1400);
       await expect(panel).toHaveAttribute('data-step', 'push');
@@ -126,7 +126,7 @@ test('T32–T36 production calibration, exclusive controls, bounded adjustment, 
   await expect(page.locator('#status')).toHaveText('已暂停');
   await expect(page.locator('#power')).toHaveText(power!);
 });
-test('full-page guide animates, retries a timed-out step, and can be cancelled on a narrow screen', async ({ page, context }, info) => {
+test('full-page guide accepts a late small pull without clicking retry and can be cancelled on a narrow screen', async ({ page, context }, info) => {
   await context.grantPermissions(['camera']);
   await page.clock.install();
   await installSyntheticHands(page);
@@ -155,10 +155,10 @@ test('full-page guide animates, retries a timed-out step, and can be cancelled o
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   await page.screenshot({ path: info.outputPath('mobile-guide.png') });
   await page.clock.runFor(11000);
-  await expect(page.locator('#yoke-capture')).toHaveText('重试这一步');
+  await expect(page.locator('#yoke-capture')).toHaveText('重采这一步');
   await expect(page.locator('#yoke-capture')).toBeVisible();
-  await page.locator('#yoke-capture').click();
-  await page.evaluate(() => Reflect.get(window, 'setPose')(0.94, 0, false));
+  await expect(page.locator('#yoke-stage')).toHaveText('继续采集');
+  await page.evaluate(() => Reflect.get(window, 'setPose')(0.975, 0, false));
   await page.clock.runFor(2500);
   await expect(panel).toHaveAttribute('data-step', 'push');
   await page.keyboard.press('Escape');
@@ -175,8 +175,8 @@ test('real worker continues tracking on the start page after automatic setup', a
   await page.goto('./');
   await page.locator('#yoke-enable').click();
   for (const [step, scale, angle] of [
-    ['neutral', 1, 0], ['pull', 0.94, 0], ['push', 1.08, 0],
-    ['left', 1, 0.45], ['right', 1, -0.45],
+    ['neutral', 1, 0], ['pull', 0.975, 0.12], ['push', 1.025, 0],
+    ['left', 1, 0.14], ['right', 1, -0.14],
   ] as const) {
     await expect(page.locator('#yoke-panel')).toHaveAttribute('data-step', step, { timeout: 15000 });
     await page.evaluate(([s, a]) => Reflect.get(window, 'setPose')(s, a, false), [scale, angle]);

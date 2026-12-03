@@ -31,8 +31,7 @@ export function flightPanel(signal: AbortSignal, hooks: Hooks) {
   const progress = Array.from(panel.querySelectorAll('.setup-steps li'));
   const tracking = new FlightTracking();
   let selected = false, setup = false, online = false, readyModel = false;
-  let step: GuideStep | null = null, prepareUntil = 0, deadline = 0;
-  let leftSince = 0, lastLeft = -Infinity, leftLabel = '';
+  let step: GuideStep | null = null, prepareUntil = 0, retryAt = 0;
   let pair = new HandPair(), cal = new Calibration(), format = '', previousState = '';
   function status(text: string) {
     if (message.textContent !== text) message.textContent = text;
@@ -44,9 +43,8 @@ export function flightPanel(signal: AbortSignal, hooks: Hooks) {
     tracking.paused();
     pair = new HandPair();
     cal = new Calibration();
-    prepareUntil = deadline = leftSince = 0;
-    lastLeft = -Infinity;
-    leftLabel = format = previousState = '';
+    prepareUntil = retryAt = 0;
+    format = previousState = '';
     ctx.clearRect(0, 0, overlay.width, overlay.height);
   }
   function display() {
@@ -54,8 +52,8 @@ export function flightPanel(signal: AbortSignal, hooks: Hooks) {
     panel.hidden = !selected;
     enable.textContent = selected ? '重新设定双手' : '双手设定 · 启用摄像头';
     off.textContent = setup ? '取消设定，返回' : '关闭摄像头，切到键盘';
-    retry.hidden = !setup || (online && (!readyModel || step === 'identify' || prepareUntil > 0 || cal.collecting));
-    retry.textContent = online ? '重试这一步' : '重试摄像头';
+    retry.hidden = !setup || (online && (!readyModel || step === 'identify' || prepareUntil > 0 || retryAt > 0));
+    retry.textContent = online ? '重采这一步' : '重试摄像头';
     if (!setup) {
       delete panel.dataset.step;
       animate(null);
@@ -79,8 +77,8 @@ export function flightPanel(signal: AbortSignal, hooks: Hooks) {
   }
   function prepare(next: GuideStep, now: number) {
     guide(next);
-    prepareUntil = now + 1600;
-    deadline = 0;
+    prepareUntil = now + 800;
+    retryAt = 0;
     phase('准备动作');
     status('请跟着右侧示范就位，随后自动采集。');
     display();
@@ -91,11 +89,9 @@ export function flightPanel(signal: AbortSignal, hooks: Hooks) {
     hooks.wake();
   }
   function enforce(now: number) {
-    if (cal.collecting && now >= deadline) {
-      cal.timeout();
-      deadline = 0;
-      phase('等待重试');
-      status(cal.message);
+    if (cal.collecting && retryAt && now >= retryAt) {
+      retryAt = 0;
+      phase('继续采集');
       display();
     }
     const out = tracking.poll(now);
@@ -123,7 +119,7 @@ export function flightPanel(signal: AbortSignal, hooks: Hooks) {
       suspend(text);
     }
     phase(readyModel ? '正在识别' : active ? '准备摄像头' : '摄像头已关闭');
-    status(readyModel ? '只举左手并稍作停留，识别后会自动进入下一步。' : text);
+    status(readyModel ? '举起左手并稍作停留，右手可以自然放低。' : text);
     display();
     hooks.wake();
   });
@@ -143,19 +139,11 @@ export function flightPanel(signal: AbortSignal, hooks: Hooks) {
     }
     drawHands(ctx, s.hands, width, height);
     if (setup && step === 'identify') {
-      if (pair.identifyLeft(s.hands)) {
-        const label = s.hands[0]!.label;
-        if (label !== leftLabel || s.timestamp - lastLeft > 250) leftSince = s.timestamp;
-        leftLabel = label;
-        lastLeft = s.timestamp;
-        if (s.timestamp - leftSince >= 450) prepare('neutral', now);
-      } else {
-        leftLabel = '';
-        status(s.hands.length > 1 ? '镜头里有两只手。请先把右手放到画面外。' : '请把左手举到画面中，手掌朝向镜头。');
-      }
+      if (pair.identifyLeft(s.hands, s.timestamp)) prepare('neutral', now);
+      else status(s.hands.length > 1 ? '让左手明显高于右手，稍作停留。' : '请举起左手，手掌朝向镜头。');
     } else if (setup && prepareUntil && s.timestamp >= prepareUntil) {
       prepareUntil = 0;
-      deadline = now + 10000;
+      retryAt = now + 10000;
       cal.begin();
       phase('正在采集');
     }
@@ -166,7 +154,7 @@ export function flightPanel(signal: AbortSignal, hooks: Hooks) {
       if (!cal.collecting) {
         if (cal.step) prepare(cal.step, now);
         else {
-          setup = false; step = null; deadline = 0;
+          setup = false; step = null; retryAt = 0;
           phase('双手设定完成');
           display();
           enable.focus({ preventScroll: true });
@@ -194,7 +182,10 @@ export function flightPanel(signal: AbortSignal, hooks: Hooks) {
   retry.addEventListener('click', () => {
     if (!setup) return;
     if (!online) openSetup();
-    else if (step && readyModel) prepare(step, performance.now());
+    else if (step && readyModel) {
+      cal.timeout('手动重采当前动作');
+      prepare(step, performance.now());
+    }
   }, { signal });
   display();
   return {

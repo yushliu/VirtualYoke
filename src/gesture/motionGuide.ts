@@ -4,8 +4,8 @@ export const guideSteps = ['identify', ...steps] as const;
 export type GuideStep = (typeof guideSteps)[number];
 
 export const guideCopy: Record<GuideStep, [string, string]> = {
-  identify: ['只举起左手', '面对镜头，举起自己的左手，右手放到画面外。'],
-  neutral: ['双手水平轻握', '双手放在胸前，像握住操纵盘两侧。手腕同高，保持约 2 秒。'],
+  identify: ['举起左手', '面对镜头，举起自己的左手。右手可以自然放低。'],
+  neutral: ['双手水平轻握', '双手放在胸前，像握住操纵盘两侧。手腕大致同高，停约 1 秒。'],
   pull: ['双手向胸前收', '从中立位把双手一起往胸口收，远离镜头。到舒服的位置停一下。'],
   push: ['双手向镜头推', '把双手一起向镜头推出，保持双手同高，在前方停一下。'],
   left: ['向左转动', '回到胸前的中立位置。左手降低、右手抬高，像把操纵盘向左转。'],

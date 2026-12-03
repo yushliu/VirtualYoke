@@ -48,6 +48,10 @@ The owner requested the integrated simulator and chose to receive the local buil
 
 操作者反馈原有后拉采集反复失败，要求放宽判定。A02、A03 和 A06 采用以个人中立抖动为基准的推拉门槛，基线从 15% 降到 4%。向胸前收仍产生抬头命令。松握、短暂漏帧和迟到的正确动作均有回归覆盖。[校准算法与规格](GESTURE_SPEC.md#3-feature-extraction-grip-and-neutral-calibration)
 
+## 六步采集容差 · 2026-12-03
+
+操作者反馈整页设定仍频繁采集失败，要求进一步降低动作门槛。A02、A03、A06 的正式设定与诊断页均采用基于中立抖动的 2% 推拉和 7° 旋转起始门槛。静止时测得的倾斜与掌幅抖动同时用于飞行回中死区。采集超过 10 秒会继续等待有效手势，操作者也可以选择重采当前一步。设备中断、正常追踪丢失与显式恢复依照既有飞行规则。[设定规格](GESTURE_SPEC.md#3-feature-extraction-grip-and-neutral-calibration)
+
 ## Release blockers / open questions
 
 - Fore/aft hand motion depth proxy has not been validated on the user's webcam. If foreshortening, grip occlusion or scale variation makes pitch unreliable, discuss alternate mapping or sensor choice with the user before implementation changes.

@@ -58,7 +58,29 @@ describe('T29 physical hand identity', () => {
       return pair.observe(hands, 640, 480, 50);
     };
     expect(read(0.75).pose).not.toBeNull();
+    expect(read(0.58).pose).not.toBeNull();
     expect(read(0).pose).toBeNull();
+  });
+  it('identifies the raised wrist despite a visible second hand and a missed detection', () => {
+    const pair = new HandPair();
+    const high = detection(0.75, 'Right'), low = detection(0.24, 'Left');
+    high.score = 0.63;
+    high.points = high.points.map((p) => ({ ...p, y: p.y - 0.18 }));
+    expect(pair.identifyLeft([low, high], 0)).toBe(false);
+    expect(pair.identifyLeft([], 80)).toBe(false);
+    expect(pair.identifyLeft([high, low], 130)).toBe(false);
+    expect(pair.identifyLeft([low, high], 260)).toBe(true);
+    expect(pair.identifyLeft([low, detection(0.75, 'Right')], 300)).toBe(false);
+    expect(pair.identifyLeft([high, { ...low, label: high.label }], 400)).toBe(false);
+  });
+  it('keeps a visible palm when a fingertip grazes the edge but rejects a clipped wrist', () => {
+    const pair = new HandPair();
+    const left = detection(0.75, 'Right'), right = detection(0.24, 'Left');
+    pair.identifyLeft([left]);
+    left.points[8] = { ...left.points[8]!, y: -0.015 };
+    expect(pair.observe([left, right], 640, 480, 0).left).not.toBeNull();
+    left.points[0] = { ...left.points[0]!, y: -0.015 };
+    expect(pair.observe([left, right], 640, 480, 50).left).toBeNull();
   });
   it('learns the physical left label and rejects duplicates, crossings, clipping and implausible jumps', () => {
     const pair = new HandPair();
@@ -100,9 +122,9 @@ describe('T30 calibration and axis isolation', () => {
   it('does not join holds across a long loss or accept neutral jitter as pull', () => {
     const c = new Calibration();
     c.begin();
-    for (let i = 0; i < 35; i++) c.add(neutral, i * 35);
+    for (let i = 0; i < 10; i++) c.add(neutral, i * 50);
     c.add(null, 1600);
-    for (let i = 0; i < 40; i++) c.add(neutral, 1700 + i * 35);
+    for (let i = 0; i < 10; i++) c.add(neutral, 1700 + i * 50);
     expect(c.step).toBe('neutral');
     hold(c, neutral, 4000);
     hold(c, pose(0.985), 7000);
@@ -132,14 +154,49 @@ describe('T30 calibration and axis isolation', () => {
     expect(axes(profile, pose(0.994))?.pitch).toBe(0);
     expect(axes(profile, { ...pose(1), scaleR: neutral.scaleR * 0.90 })?.pitch).toBe(0);
   });
+  it('captures sparse short holds, shallow bilateral travel and small turns relative to a tilted neutral', () => {
+    const c = new Calibration();
+    const tilt = 0.30;
+    c.begin();
+    for (const t of [0, 80, 160, 250, 330, 710, 800, 890]) c.add(pose(1, tilt), t);
+    expect(c.step).toBe('pull');
+    const capture = (p: Pose, base: number) => {
+      c.begin();
+      for (const dt of [0, 75, 150, 220, 490]) c.add(dt === 220 ? null : p, base + dt);
+    };
+    capture(pose(0.976, tilt + 0.2), 1000);
+    expect(c.step).toBe('push');
+    capture(pose(1.025, tilt - 0.12), 2000);
+    expect(c.step).toBe('left');
+    capture(pose(1, tilt - 0.14), 3000);
+    expect(c.step).toBe('left');
+    capture(pose(1, tilt + 0.14), 4000);
+    capture(pose(1, tilt - 0.14), 5000);
+    expect(c.profile).toBeDefined();
+    expect(axes(c.profile!, pose(1.006, tilt + 0.018))).toMatchObject({ pitch: 0, roll: 0 });
+    expect(axes(c.profile!, pose(0.976, tilt - 0.14))).toMatchObject({ pitch: 1, roll: 1 });
+  });
+  it('does not combine alternating single-hand excursions into a bilateral pull', () => {
+    const c = new Calibration();
+    hold(c, neutral);
+    c.begin();
+    for (let i = 0; i < 20; i++) {
+      const p = pose();
+      if (i % 2) p.scaleR *= 0.94;
+      else p.scaleL *= 0.94;
+      c.add(p, 3000 + 100 * i);
+    }
+    expect(c.step).toBe('pull');
+    expect(c.collecting).toBe(true);
+  });
   it('raises the travel floor above a noisy neutral and rejects one palm moving alone', () => {
     const c = new Calibration();
     c.begin();
     for (let i = 0; i < 41; i++) c.add(pose([0.978, 1, 1.022][i % 3]!), i * 50);
     expect(c.step).toBe('pull');
-    hold(c, pose(0.955), 3000);
+    hold(c, pose(0.97), 3000);
     expect(c.collecting).toBe(true);
-    expect(c.message).toContain('目标 6%');
+    expect(c.message).toContain('目标 4%');
     c.timeout();
     hold(c, { ...pose(1), scaleL: neutral.scaleL * 0.85 }, 6000);
     expect(c.collecting).toBe(true);

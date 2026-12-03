@@ -38,7 +38,7 @@ let on = false,
 let latest: Sample | undefined,
   identifyAt = 0,
   collectAt = 0,
-  captureDeadline = 0;
+  retryAt = 0;
 let trials: Trial[] = [],
   interruptions: string[] = [],
   previous: object[] = [];
@@ -60,8 +60,8 @@ function buttons() {
   start.disabled = on;
   stop.disabled = !on;
   identify.disabled = !ready || identified || !!identifyAt;
-  collect.disabled = !identified || !cal.step || !!collectAt || cal.collecting;
-  collect.textContent = cal.step ? '采集' + names[cal.step] + '位（2 秒准备）' : '已完成校准';
+  collect.disabled = !identified || !cal.step || !!collectAt || (cal.collecting && retryAt > 0);
+  collect.textContent = cal.step ? (cal.collecting ? '重采' : '采集') + names[cal.step] + '位（2 秒准备）' : '已完成校准';
   reset.disabled = !ready || !!trialStart;
   run.disabled = !ready || !cal.profile || !!trialStart || trials.length >= 240;
   cancel.disabled = !trialStart;
@@ -82,7 +82,7 @@ function status(s: string, active: boolean) {
     abortRound(s);
     cal.timeout(s);
     identified = false;
-    identifyAt = collectAt = captureDeadline = 0;
+    identifyAt = collectAt = retryAt = 0;
     latest = undefined;
     cancelAnimationFrame(ticker);
     ticker = 0;
@@ -91,7 +91,7 @@ function status(s: string, active: boolean) {
     prompt.textContent = '启用摄像头开始新会话，或生成本次数值报告。';
   }
   if (ready) {
-    prompt.textContent = '请只举起自己的左手，确认左右手。';
+    prompt.textContent = '请举起左手，右手保持低一些。';
     tick();
   }
   buttons();
@@ -129,7 +129,7 @@ function sample(s: Sample) {
         progress.textContent += ' · 投影掌幅变化 ' + ((Math.exp(a.value) - 1) * 100).toFixed(1) + '%';
     }
     if (!cal.collecting) {
-      captureDeadline = 0;
+      retryAt = 0;
       nextPrompt();
       buttons();
     }
@@ -181,19 +181,17 @@ function tick() {
     identifyAt = 0;
     identified = !!latest && now - latest.timestamp < 250 && pair.identifyLeft(latest.hands);
     if (identified) nextPrompt();
-    else prompt.textContent = '未能确认。只举起自己的左手，照亮手掌后重试。';
+    else prompt.textContent = '未能确认。举起左手，放低右手后重试。';
     buttons();
   }
   if (collectAt && now >= collectAt) {
     collectAt = 0;
-    captureDeadline = now + 10000;
+    retryAt = now + 10000;
     cal.begin();
     buttons();
   }
-  if (captureDeadline && now >= captureDeadline) {
-    captureDeadline = 0;
-    cal.timeout();
-    progress.textContent = cal.message;
+  if (retryAt && now >= retryAt) {
+    retryAt = 0;
     buttons();
   }
   if (latest && now - latest.timestamp > 350) {
@@ -277,7 +275,7 @@ function fresh() {
   cal = new Calibration();
   filter = new YokeFilter();
   identified = false;
-  identifyAt = collectAt = captureDeadline = 0;
+  identifyAt = collectAt = retryAt = 0;
   trials = [];
   interruptions = [];
   latest = undefined;
@@ -300,10 +298,11 @@ start.onclick = () => {
 stop.onclick = () => camera.stop();
 identify.onclick = () => {
   identifyAt = performance.now() + 2000;
-  prompt.textContent = '现在只举自己的左手，保持 2 秒。';
+  prompt.textContent = '举起左手，右手自然放低，保持 2 秒。';
   buttons();
 };
 collect.onclick = () => {
+  if (cal.collecting) cal.timeout('手动重采当前动作');
   collectAt = performance.now() + 2000;
   progress.textContent = '请就位，2 秒后开始采集';
   buttons();
