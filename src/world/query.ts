@@ -28,7 +28,7 @@ export interface WorldQuery {
   getAirport(id: string): AirportDefinition | undefined;
 }
 
-// Phase 1 reference plane. Phase 2 supplies the seeded generator behind WorldQuery.
+// Flat fixture for isolated kinematics and invalid-surface tests. Free flight uses createWorld().
 const plane: SurfaceSample = Object.freeze({ heightM: 0, normal: UP, kind: 'terrain' });
 export const referenceWorld: WorldQuery = Object.freeze({
   seed: 1,
