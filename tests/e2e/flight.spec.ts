@@ -82,6 +82,7 @@ async function controls(page: Page) {
 test('T10/T15/T16 keyboard climb, descending approach, powered go-around, bank and crash reset', async ({
   page,
 }, info) => {
+  test.slow(); // Software WebGL can take longer to render an entire flight.
   await openFlight(page);
   await takeoff(page);
   await page.keyboard.up('s');
@@ -225,6 +226,7 @@ test('T05/T19 pilot eye, chase, mouse look returns after 3 s while paused and vi
 test('T09/T14/T17/T27 keyboard departure, runway touchdown, physical brake and one-shot ignition', async ({
   page,
 }) => {
+  test.slow(); // Software WebGL can take longer to render an entire flight.
   await openFlight(page);
   await takeoff(page);
   await page.keyboard.up('s');
