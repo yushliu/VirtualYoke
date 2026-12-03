@@ -1,8 +1,20 @@
 # GestureFlight — Technical Specification Package
 
 **Revision:** 1.0 · 2026-12-03  
-**Status:** implementation-ready design baseline; no simulator code or executed flight tests are included.  
+**Status:** executable simulation workbench. Phase evidence is recorded in [docs/verification](docs/verification/).
+
 **Target:** desktop browser, original Three.js implementation, local webcam inference.
+
+## 本地运行
+
+在此目录使用 Node.js 24 和 npm。安装依赖后启动开发服务，打开终端显示的本地网址。
+
+```sh
+npm ci
+npm run dev
+```
+
+这台 Mac 可在当前终端运行 `export PATH="$HOME/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin:$PATH"` 选择已验证的 Node 24。也可使用常规 Node 24 安装。构建和预览分别运行 `npm run build` 与 `npm run preview`。自动验证使用 `npm run typecheck`、`npm run lint`、`npm test`、`npm run test:sim` 和 `npm run test:e2e`。首次浏览器测试前运行 `npx playwright install chromium`，或在已有 Chrome 的 macOS 终端运行 `PW_CHANNEL=chrome npm run test:e2e`。生产资源均随本地构建提供。
 
 ## 專案定位與閱讀方式
 

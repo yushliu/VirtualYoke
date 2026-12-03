@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101e26">
+  <title>GestureFlight · 仿真工作台</title>
+</head>
+<body>
+  <main>
+    <header><h1>GestureFlight</h1><span>仿真工作台</span></header>
+    <section class="viewport" aria-label="三维坐标场景">
+      <canvas id="scene" aria-label="世界坐标参考网格"></canvas>
+      <div class="viewport-caption"><b>世界坐标</b><span>+X 东　+Y 上　−Z 北</span></div>
+    </section>
+    <footer><p role="status" id="status">正在初始化场景</p></footer>
+  </main>
+  <script type="module" src="./src/main.ts"></script>
+</body>
+</html>
