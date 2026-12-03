@@ -1,6 +1,6 @@
 # Verification, Test Matrix and Final Demo
 
-**Status:** The [Phase 0](verification/2026-12-03-phase-0.md), [Phase 1](verification/2026-12-03-phase-1.md) and [Phase 2–3](verification/2026-12-03-phase-2-3.md) reports record local results. The [Phase 4 keyboard baseline report](verification/2026-12-03-phase-4.md) adds the instrument, live map, Web Audio and persistence results for T19–T27 and the F01–F19 evidence index. T23 listening and T40 human circuit await an operator.
+**Status:** The [Phase 0](verification/2026-12-03-phase-0.md), [Phase 1](verification/2026-12-03-phase-1.md) and [Phase 2–3](verification/2026-12-03-phase-2-3.md) reports record local results. The [Phase 4 keyboard baseline report](verification/2026-12-03-phase-4.md) adds the instrument, live map, Web Audio and persistence results for T19–T27 and the F01–F19 evidence index. T23 listening and T40 human circuit await an operator. The [Phase 5 diagnostic report](verification/2026-12-03-phase-5.md) covers the automated portions of T28–T31 and T39 and the T42 scoring protocol. Physical-camera evidence and the Phase 6 gate remain open.
 
 ## 1. Test environment and reproducibility
 

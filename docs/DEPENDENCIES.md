@@ -17,5 +17,14 @@
 
 ## 待确认的项目
 
-- MediaPipe SDK、WASM 与 Hand Landmarker 权重均未引入。Phase 5 选定版本时分别记录发行方、版本、下载地址、摘要与许可文本，并核对本地打包和再分发权。详见 [来源核对清单](REFERENCES.md)。
+- Phase 5 开发页使用下列 SDK 与模型。键盘飞行的生产包仍只内嵌 Three.js。
 - 场景使用原创代码、系统字体与程序化网格。项目本身的公开分发许可待所有者决定。
+
+## Phase 5 手部识别依赖
+
+| 项目 | 本地来源、版本和完整性 | 使用范围与条款 |
+| --- | --- | --- |
+| Google MediaPipe Tasks Vision JS 与 WASM | `@mediapipe/tasks-vision@0.10.32`，锁文件含官方 npm 包的 SHA-512。SIMD WASM SHA-256 为 `cb3ec20026a9aecc2a81a93c25630ceb5389297ddb7a5f0bd61dd09cde606b9b`，非 SIMD 为 `924274fcd5ac8985f6570a8573e7971b7bd2d580ba1b8f3beb0ba8f95db6347c`。 | 原包未改动，包内 manifest 标记 Apache-2.0。开发服务在本机提供 JS、加载器和对应的 WASM。[固定版归档](https://registry.npmjs.org/@mediapipe/tasks-vision/-/tasks-vision-0.10.32.tgz) · [上游许可](https://github.com/google-ai-edge/mediapipe/blob/master/LICENSE) |
+| Google Hand Landmarker Full，FP16 v1 | `hand_landmarker.task`，7,819,105 字节。SHA-256 为 `fbc2a30080c3c557093b5ddfc334698132eb341044ccee322ccf8bcf3607cde1`。包含手掌检测和 21 点手部回归两个模型。 | Google 的任务文档链接的模型卡将此摘要对应的权重列为 Apache-2.0。下载用于本机实验，仓库与生产构建均不携带权重。[固定版下载](https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task) · [Google 任务文档](https://ai.google.dev/edge/mediapipe/solutions/vision/hand_landmarker) · [模型卡、摘要及许可](https://huggingface.co/litert-community/MediaPipe-HandLandmarker-Full) |
+
+`npm run prepare:gesture` 将权重放在工程的 `.npm-cache/`，缓存命中时可断网校验。开发服务在发送模型前再次检查 SHA-256。该准备命令独立于安装、构建和键盘运行。将来如随产品分发第三方文件，须随附适用的许可证和版权声明，保留上游 NOTICE（如有）并标明所作修改。[Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0)

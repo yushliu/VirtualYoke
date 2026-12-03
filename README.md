@@ -36,6 +36,12 @@ npm run dev -- --host 127.0.0.1
 
 真人绕场前，展开「试飞记录」并点击「开始记录本次飞行」。记录可在页面内选中复制，包含航迹采样、着陆接触点、姿态、速度与停稳时间。重载页面前请复制所需记录。真人复测步骤与验收条件见 [Phase 4 交接](docs/verification/2026-12-03-phase-4.md)。飞行模型的调校及无头绕场数据见 [Phase 2–3 交接](docs/verification/2026-12-03-phase-2-3.md)。
 
+## 双手操纵盘实验（对话 4 · Phase 5）
+
+本工作区已备好手部模型。在上面的项目环境中运行 `npm run prepare:gesture` 核对模型，再运行 `npm run dev -- --host 127.0.0.1 --port 4185 --strictPort --bypass-lock`。在桌面 Chrome 中打开[本机手势诊断页](http://127.0.0.1:4185/gesture-lab/)。全新检出先执行 `npm ci`，首次准备模型需要联网。页面运行时使用本机文件。生产构建使用键盘飞行入口。
+
+启用摄像头后，按提示只举左手，再双手握持完成五步校准。按口令分别转动和推拉，每种条件做 10 轮。可随时关闭摄像头并复制数值报告。Phase 6 等待真实设备的可行性结论。[验证记录与操作步骤](docs/verification/2026-12-03-phase-5.md)
+
 ## 專案定位與閱讀方式
 
 GestureFlight 是一個獨立重建的瀏覽器飛行模擬器。以 Jonny Leigh 的 JavaScript Flight Simulator 的公開功能說明作為功能參考，保留其世界、機場、飛行物理、第一與第三人稱視角、類比儀表、地圖、音效、存檔、鍵盤與設定功能；不複製原作程式、文件文字、模型或介面素材。新增以電腦攝影機辨識雙手的 AI Gesture Recognition 和 AI Virtual Yoke。
