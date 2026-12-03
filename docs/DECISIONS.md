@@ -1,0 +1,40 @@
+# Design Decision Register and Open Engineering Questions
+
+Revision 1.0. Confirmed product decisions reflect the discussion; engineering defaults are proposals to verify, not assertions of validated behavior. Update with date, decision, reason, alternatives, affected requirements and test evidence.
+
+## Confirmed product decisions
+
+| ID | Decision | Reason |
+|---|---|---|
+| D01 | Independent rebuild; reference only for feature behavior | No explicit reference license observed; avoid code/asset reuse |
+| D02 | Preserve full baseline capability, including 256 × 256 km world, LOD, both views, analog instruments, live map, procedural audio, save/restore | User corrected earlier reduction to small arena; baseline must be standalone useful |
+| D03 | Free flight; same-runway circuit is final demo/acceptance, not compulsory mission | User's demo target is a way to demonstrate capability, not restrict all flights |
+| D04 | Desktop webcam, local browser, two-handed Virtual Yoke | User chose scheme A; no phone/VR needed |
+| D05 | AI mode preferred ON, user can turn OFF; AI direction in ground and air automatically | User confirmed full direction recognition after AI enabled; keyboard fallback |
+| D06 | Traditional physical controls for throttle, ignition and brake; AI not required for these | Both hands normally operate yoke; retain conventional interaction |
+| D07 | AI yoke rotation handles ground steering, airborne roll; pull/push handles pitch; coordinated yaw assistance in AI | Continuous consistent direction control without pedals |
+| D08 | Actual live world map, not a static route sketch or mandatory paused map | User explicitly wants real-time map; original paused map behavior adjusted |
+
+## Engineering defaults adopted for the specification (subject to validation)
+
+| ID | Default | Validation / possible revision |
+|---|---|---|
+| E01 | TypeScript/Vite/Three.js, pure physics, immutable snapshots, browser adapters, pinned dependencies | Bootstrap and architecture tests; no backend |
+| E02 | Fictional GF01, runway 09/27, 1,200×35 m, field elevation 50 m, one original Cessna-like high-wing trainer | Tune runway/aircraft together after simulated takeoff/landing tests |
+| E03 | Actual 256 km world with seed regeneration, bounded LOD, Low/Medium/High | Profile chunk budgets and draw distance; do not reduce world size without approval |
+| E04 | Reference keys W/S, A/D, Q/E, R/F, B, G, M, P, 1/2; V AI switch, Esc pause | Reference README explicitly states W down/S up; use this despite less-specific/contrary build-plan wording. Check browser focus and accessibility |
+| E05 | AI model via MediaPipe Hand Landmarker, 2 hands, CPU/GPU worker feasibility, monocular projected scale proxy for push/pull | Highest-risk feasibility gate; no absolute metric depth claim. Ask user before any alternate gesture mapping |
+| E06 | 120 ms hold, neutral by 350 ms, ordinary 500 ms pause; one-hand + physical adjustment ≤3 s, explicit resume | Human tests; tune with evidence and approval if behavioral boundary changes |
+| E07 | Default AI *preference* only; actual mode waits for permission/neutral/calibration; respect saved OFF | Browser camera privacy; no auto-engage or silent fallback in air |
+| E08 | Live compact/expanded map, pan/zoom/follow; manual pause only | Test full-screen map input focus and tracking loss; not real geographic map |
+| E09 | Simplified force and rate/torque model, forgiving stall and coordinated yaw, no altitude/heading hold | Tune aerodynamics and contact with headless and keyboard tests; log actual config |
+| E10 | localStorage schema, seed regeneration, restore paused, autosave 10 simulated seconds | Test corruption/quota/compatibility; do not store raw images or hand histories |
+| E11 | Medium LOD performance targets and three consecutive AI human circuits | Actual hardware/browser currently unverified; measure, do not invent values |
+| E12 | Suggested MIT for new project, pending explicit owner approval; third-party terms independently recorded | Before public distribution, verify model artifact and SDK licenses; don't assume SDK license covers weights |
+
+## Release blockers / open questions
+
+- Fore/aft hand motion depth proxy has not been validated on the user's webcam. If foreshortening, grip occlusion or scale variation makes pitch unreliable, discuss alternate mapping or sensor choice with the user before implementation changes.
+- Exact flight coefficients, crash/landing envelope, LOD budgets, physical adjustment grace and real-world performance need empirical tuning. Proposed values are not test results.
+- The reference's public files were reviewed, not fully trial-flown; feature inventory covers documented capabilities. If additional actually observable baseline behavior is discovered, document requirement delta rather than copy code.
+- Final distribution license and permission to bundle selected model files remain to be verified. No original reference files included. Static deployment is intended, not performed by this package.
