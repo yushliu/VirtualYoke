@@ -18,3 +18,5 @@ jobs:
       - run: npm run test:sim
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
+      - run: npm run prepare:gesture
+      - run: npm run test:gesture

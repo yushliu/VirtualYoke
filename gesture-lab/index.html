@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>双手操纵盘 · GestureFlight 实验室</title>
+    <link rel="stylesheet" href="./lab.css" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <p>GestureFlight / Phase 5</p>
+        <h1>双手操纵盘测量</h1>
+        <p>坐在摄像头正前方，双手与胸口平齐。视频仅供本机实时识别。可随时关闭摄像头。</p>
+      </header>
+      <nav>
+        <button id="start">启用本机摄像头</button><button id="stop" disabled>关闭摄像头</button>
+        <a href="../">键盘飞行</a>
+      </nav>
+      <p role="status" id="status">等待授权</p>
+      <div class="grid">
+        <section>
+          <div class="preview">
+            <div class="image mirrored"><video muted playsinline></video><canvas></canvas></div>
+            <div class="guide"></div>
+          </div>
+          <label><input id="mirror" type="checkbox" checked /> 镜像预览</label>
+          <h2>实时读数</h2>
+          <pre id="readout">等待视频帧</pre>
+        </section>
+        <section>
+          <h2>校准与测量</h2>
+          <p id="prompt" aria-live="polite">启用后先确认左手，再测量中立、前后和左右行程。</p>
+          <button id="identify" disabled>识别左手（2 秒准备）</button>
+          <button id="collect" disabled>采集中立位</button>
+          <button id="reset" disabled>重新校准</button>
+          <p id="progress"></p>
+          <label for="condition">测量条件</label
+          ><input id="condition" maxlength="160" placeholder="操作者代号、光照、距离和设备" />
+          <button id="run" disabled>开始一轮 8 个动作</button
+          ><button id="cancel" disabled>中止本轮</button>
+          <p>每项先按提示准备，再跟随口令保持动作。每人每种环境至少完成 10 轮。</p>
+        </section>
+      </div>
+      <section>
+        <h2>测量记录</h2>
+        <p>保留本次会话的数值摘要和失败的采集。关闭摄像头后仍可复制；开启新会话或刷新前请先复制。</p>
+        <button id="report">生成数值报告</button><button id="copy" disabled>复制报告</button>
+        <pre id="scores"></pre>
+        <textarea id="output" readonly aria-label="数值报告"></textarea>
+      </section>
+    </main>
+    <script type="module" src="/src/gesture/lab.ts"></script>
+  </body>
+</html>
