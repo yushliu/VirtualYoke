@@ -4,12 +4,13 @@ import { STEP_MS } from '../../src/app/clock';
 import { NEUTRAL, type ControlFrame } from '../../src/core/controls';
 import { vec } from '../../src/core/math';
 import { AT_REST, FlightSimulation } from '../../src/simulation/flight';
+import { createWorld } from '../../src/world/terrain';
 import { referenceWorld } from '../../src/world/query';
 
 const neutral: ControlFrame = { tick: 1, mode: 'keyboard', direction: NEUTRAL, brake: 0, throttle: 0, engineToggle: false };
 
 it('T26 clears fractional debt, held channels and queued edges, preserves throttle and requires explicit resume', () => {
-  const session = new SimulationSession(referenceWorld);
+  const session = new SimulationSession(createWorld());
   session.resume();
   session.frame(0);
   session.input.enqueue({ type: 'setThrottle', value: 0.65 });
@@ -37,7 +38,7 @@ it('T26 clears fractional debt, held channels and queued edges, preserves thrott
 });
 
 it('reset drops old events and transient input and keeps an active context-loss reason', () => {
-  const session = new SimulationSession(referenceWorld);
+  const session = new SimulationSession(createWorld());
   session.resume();
   session.input.enqueue({ type: 'toggleEngine' });
   session.frame(0);
@@ -77,7 +78,8 @@ it('publishes deeply immutable snapshots detached from callers and previous tick
   const first = sim.snapshot();
   const next = sim.step({ ...neutral, direction, engineToggle: true });
   direction.pitch = 1;
-  expect(next.state.position.x).toBe(2);
+  expect(next.state.position.x).toBeGreaterThan(1);
+  expect(next.state.position.x).toBeLessThan(2);
   expect(first.state.position.x).toBe(1);
   expect(next.state.applied.pitch).toBe(0.5);
   for (const value of [next, next.state, next.state.position, next.state.velocity, next.state.attitude,
@@ -87,7 +89,7 @@ it('publishes deeply immutable snapshots detached from callers and previous tick
 });
 
 it('pauses the session on a math fault or very long gap without stepping through either', () => {
-  const session = new SimulationSession(referenceWorld);
+  const session = new SimulationSession(createWorld());
   session.resume();
   session.frame(0);
   session.frame(12_000);

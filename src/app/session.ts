@@ -4,7 +4,7 @@ import type { WorldQuery } from '../world/query';
 import { FixedStepClock } from './clock';
 import { EventQueue } from './events';
 
-export type PauseReason = 'manual' | 'hidden' | 'overload' | 'context' | 'fault';
+export type PauseReason = 'manual' | 'hidden' | 'overload' | 'context' | 'fault' | 'crash';
 
 export class SimulationSession {
   readonly input = new PhysicalInput();
@@ -38,13 +38,14 @@ export class SimulationSession {
   clearExternal(reason: 'hidden' | 'context'): void { this.reasons.delete(reason); }
 
   resume(): void {
-    if (this.hasReason('hidden') || this.hasReason('context') || this.hasReason('fault')) return;
+    if (this.hasReason('hidden') || this.hasReason('context') || this.hasReason('fault') || this.hasReason('crash')) return;
     this.reasons.delete('manual');
     this.reasons.delete('overload');
   }
 
   reset(): void {
     this.simulation.reset();
+    this.reasons.delete('crash');
     this.reasons.delete('fault');
     this.reasons.delete('overload');
     this.fault = '';
@@ -57,13 +58,15 @@ export class SimulationSession {
     if (this.paused) return;
     try {
       const timing = this.clock.frame(nowMs, () => {
+        if (this.paused) return;
         const before = this.current;
         const control = this.input.next(before.state.tick + 1, before.state.throttle);
         const next = this.simulation.step(control);
         this.previous = before;
         this.events.append(next.events);
+        if (next.state.crashed) this.pause('crash');
       });
-      this.alpha = timing.alpha;
+      this.alpha = this.paused ? 1 : timing.alpha;
       this.droppedMs += timing.droppedMs;
       if (timing.overloaded) this.pause('overload');
     } catch (error) {
