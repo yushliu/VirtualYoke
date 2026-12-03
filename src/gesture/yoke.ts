@@ -24,6 +24,7 @@ type Step = (typeof steps)[number];
 export interface Profile {
   version: 1;
   neutral: Pose;
+  depthDeadband?: number;
   pull: number;
   push: number;
   left: number;
@@ -31,37 +32,55 @@ export interface Profile {
 }
 
 const clamp = (x: number) => Math.min(1, Math.max(-1, x));
+function meanLogScale(n: Pose, p: Pose) {
+  return (Math.log(p.scaleL / n.scaleL) + Math.log(p.scaleR / n.scaleR)) / 2;
+}
 function relative(n: Pose, p: Pose) {
   const l = Math.log(p.scaleL / n.scaleL),
     r = Math.log(p.scaleR / n.scaleR),
     z = (l + r) / 2;
   const mismatch = Math.max(
-    Math.abs(l - r) / 0.16,
-    Math.abs(Math.log(p.distance / n.distance) - z) / 0.2,
-    Math.abs(Math.log(p.shapeL / n.shapeL)) / 0.25,
-    Math.abs(Math.log(p.shapeR / n.shapeR)) / 0.25,
+    Math.abs(l - r) / 0.22,
+    Math.abs(Math.log(p.distance / n.distance) - z) / 0.27,
+    Math.abs(Math.log(p.shapeL / n.shapeL)) / 0.35,
+    Math.abs(Math.log(p.shapeR / n.shapeR)) / 0.35,
   );
   const angle = p.theta - n.theta;
-  return { z, angle: Math.atan2(Math.sin(angle), Math.cos(angle)), quality: Math.max(0, 1 - mismatch) };
+  // A single changing palm can look like a full pitch command on a short calibration range.
+  const sign = Math.sign(z);
+  const sharedDepth = sign * Math.min(Math.abs(z), 3 * Math.max(0, Math.min(sign * l, sign * r)));
+  return {
+    z,
+    sharedDepth,
+    angle: Math.atan2(Math.sin(angle), Math.cos(angle)),
+    quality: Math.max(0, 1 - mismatch),
+  };
 }
 export function axes(profile: Profile, p: Pose) {
-  const { angle, z, quality } = relative(profile.neutral, p);
+  const { angle, z, sharedDepth, quality } = relative(profile.neutral, p);
   if (!(quality > 0)) return null;
+  const deadband = profile.depthDeadband ?? 0;
+  const range = Math.abs(z > 0 ? profile.push : profile.pull);
+  const pitch = (-Math.sign(z) * Math.max(0, Math.abs(sharedDepth) - deadband)) / (range - deadband);
   return {
     roll: clamp(-angle / (angle > 0 ? profile.left : -profile.right)) || 0,
-    pitch: clamp(-z / (z > 0 ? profile.push : -profile.pull)) || 0,
+    pitch: clamp(pitch) || 0,
     quality,
     zProxy: z,
   };
 }
 
 export class Calibration {
-  private samples: Pose[] = [];
-  private start = 0;
+  private samples: { pose: Pose; t: number }[] = [];
   private last = -Infinity;
+  private lastValid = -Infinity;
   private neutral: Pose | undefined;
+  private depthDeadband = 0.01;
+  private minDepthChange = 0.04;
   private limits = { pull: 0, push: 0, left: 0, right: 0 };
   private index = 0;
+  private detail = '';
+  private value = 0;
   profile: Profile | undefined;
   attempts: { step: Step; accepted: boolean; value: number; frames: number; reason: string }[] = [];
   collecting = false;
@@ -71,77 +90,116 @@ export class Calibration {
   }
   begin() {
     this.samples = [];
-    this.last = -Infinity;
+    this.last = this.lastValid = -Infinity;
+    this.value = 0;
+    this.detail = '';
     this.collecting = !!this.step;
     this.message = '请保持动作';
   }
 
-  timeout(reason = '10 秒内未取得连续有效双手样本') {
-    if (!this.collecting || !this.step) return;
-    this.attempts.push({
-      step: this.step,
-      accepted: false,
-      value: 0,
-      frames: this.samples.length,
-      reason,
-    });
-    if (this.attempts.length > 100) this.attempts.shift();
-    this.samples = [];
-    this.collecting = false;
-    this.message = reason;
-  }
-
-  add(p: Pose | null, t: number) {
+  private finish(reason: string) {
     const step = this.step;
-    if (!this.collecting || !step || !Number.isFinite(t) || t <= this.last) return;
-    if (!p || t - this.last > 180) this.samples = [];
-    this.last = t;
-    if (!p) {
-      this.message = '双手无效，重新计时';
-      return;
-    }
-    if (!this.samples.length) this.start = t;
-    this.samples.push(p);
-    const elapsed = t - this.start;
-    const duration = step === 'neutral' ? 2000 : 800;
-    this.message = '稳定采样 ' + Math.min(100, Math.round((100 * elapsed) / duration)) + '%';
-    if (elapsed < duration || this.samples.length < (step === 'neutral' ? 30 : 12)) return;
-    const column = (k: keyof Pose) => this.samples.map((s) => s[k]);
-    const aggregate = { ...p };
-    for (const k of Object.keys(p) as (keyof Pose)[]) aggregate[k] = median(column(k));
-    const spread = (k: keyof Pose) => quantile(column(k), 0.9) - quantile(column(k), 0.1);
-    let reason = '',
-      value = 0;
-    if (
-      spread('theta') > 0.1 ||
-      spread('scaleL') > 0.09 * aggregate.scaleL ||
-      spread('scaleR') > 0.09 * aggregate.scaleR ||
-      spread('distance') > 0.1 * aggregate.distance
-    )
-      reason = '动作尚未稳定';
-    if (step === 'neutral') {
-      if (Math.abs(aggregate.theta) > 0.25) reason = '中立时请保持双手水平';
-      if (!reason) this.neutral = aggregate;
-    } else {
-      const { z, angle, quality } = relative(this.neutral!, aggregate);
-      const depth = step === 'pull' || step === 'push';
-      value = depth ? z : angle;
-      if (!quality) reason = '两掌大小、朝向或握距不一致';
-      else if (depth && Math.abs(angle) > 0.14) reason = '测量推拉时请保持双手水平';
-      else if ((step === 'pull' && Math.exp(z) > 0.85) || (step === 'push' && Math.exp(z) < 1.15))
-        reason = '推拉方向错误或投影行程不足 15%';
-      else if (!depth && (Math.abs(z) > 0.09 || (step === 'left' ? angle : -angle) < Math.PI / 12))
-        reason = '保持前后位置，向指定方向转动至少 15°';
-      if (!reason) this.limits[step] = value;
-    }
-    this.attempts.push({ step, accepted: !reason, value, frames: this.samples.length, reason });
+    if (!step || !this.collecting) return;
+    this.attempts.push({ step, accepted: !reason, value: this.value, frames: this.samples.length, reason });
     if (this.attempts.length > 100) this.attempts.shift();
     this.samples = [];
     this.collecting = false;
     this.message = reason || '已采集';
     if (reason) return;
     this.index++;
-    if (!this.step) this.profile = { version: 1, neutral: this.neutral!, ...this.limits };
+    if (!this.step)
+      this.profile = {
+        version: 1,
+        neutral: this.neutral!,
+        depthDeadband: this.depthDeadband,
+        ...this.limits,
+      };
+  }
+
+  timeout(reason = this.detail || '请让双手入镜并保持动作，再点采集') {
+    this.finish(reason);
+  }
+
+  add(p: Pose | null, t: number, missingHint = '请让双手入镜并轻轻握住') {
+    const step = this.step;
+    if (!this.collecting || !step || !Number.isFinite(t) || t <= this.last) return;
+    this.last = t;
+    // Keep brief misses, but never join two holds separated by a long loss.
+    if (t - this.lastValid > 250) {
+      this.samples = [];
+      this.value = 0;
+      this.detail = '';
+    }
+    if (!p) {
+      this.detail = missingHint;
+      this.message = missingHint;
+      return;
+    }
+    this.lastValid = t;
+    this.samples.push({ pose: p, t });
+    const isNeutral = step === 'neutral';
+    const duration = isNeutral ? 2000 : 600;
+    // A rolling window lets the pilot settle or correct direction during the same attempt.
+    const cutoff = t - (isNeutral ? 3000 : 900);
+    while (this.samples[0]!.t < cutoff) this.samples.shift();
+    const elapsed = t - this.samples[0]!.t;
+    const column = (k: keyof Pose) => this.samples.map((s) => s.pose[k]);
+    const depth = step === 'pull' || step === 'push';
+    const percentage = Math.round(this.minDepthChange * 100);
+    let travel = '';
+    if (depth) {
+      const n = this.neutral!;
+      const z = median(this.samples.map(({ pose }) => meanLogScale(n, pose)));
+      const progress = 100 * Math.expm1(z) * (step === 'pull' ? -1 : 1);
+      travel = (step === 'pull' ? '后拉' : '前推') + ' ' + progress.toFixed(1) + '%，目标 ' + percentage + '%';
+    }
+    if (elapsed < duration || this.samples.length < (isNeutral ? 30 : 7)) {
+      const progress = Math.min(100, Math.round((100 * elapsed) / duration));
+      this.message = [travel, '稳定采样 ' + progress + '%'].filter(Boolean).join(' · ');
+      return;
+    }
+    const aggregate = { ...p };
+    for (const k of Object.keys(p) as (keyof Pose)[]) aggregate[k] = median(column(k));
+    const spread = (k: keyof Pose) => quantile(column(k), 0.9) - quantile(column(k), 0.1);
+    let reason = '';
+    if (
+      spread('theta') > (isNeutral ? 0.10 : 0.18) ||
+      spread('scaleL') > (isNeutral ? 0.09 : 0.13) * aggregate.scaleL ||
+      spread('scaleR') > (isNeutral ? 0.09 : 0.13) * aggregate.scaleR ||
+      spread('distance') > (isNeutral ? 0.10 : 0.15) * aggregate.distance
+    ) reason = '到舒服的位置后停一下';
+    if (isNeutral) {
+      if (Math.abs(aggregate.theta) > 0.25) reason = '中立时请保持双手水平';
+      if (!reason) {
+        this.neutral = aggregate;
+        const deviations = this.samples.map(({ pose }) => Math.abs(meanLogScale(aggregate, pose)));
+        const jitter = quantile(deviations, 0.9);
+        this.depthDeadband = Math.max(0.01, jitter);
+        this.minDepthChange = Math.max(4, Math.ceil(100 * Math.expm1(2.5 * jitter))) / 100;
+      }
+    } else {
+      const n = this.neutral!;
+      const { z, sharedDepth, angle, quality } = relative(n, aggregate);
+      this.value = depth ? z : angle;
+      if (!quality) reason = '让双掌朝向相近，两手一起移动';
+      else if (depth) {
+        const sign = step === 'pull' ? -1 : 1;
+        const weakerHand = Math.min(
+          sign * (aggregate.scaleL / n.scaleL - 1),
+          sign * (aggregate.scaleR / n.scaleR - 1),
+        );
+        if (Math.abs(angle) > 0.28) reason = '推拉时把双手放平一些';
+        else if (sign * Math.expm1(z) + 1e-9 < this.minDepthChange)
+          reason = step === 'pull' ? '请把双手再往胸前收一点，远离镜头' : '请把双手再往镜头推一点';
+        else if (weakerHand < this.minDepthChange / 3) reason = '请让两只手都一起前后移动';
+      } else if (Math.abs(z) > 0.12 || (step === 'left' ? angle : -angle) < Math.PI / 12)
+        reason = '保持前后位置，向指定方向转动至少 15°';
+      if (!reason) this.limits[step] = depth ? sharedDepth : angle;
+    }
+    if (reason) {
+      this.detail = [travel, reason].filter(Boolean).join(' · ');
+      this.message = this.detail;
+    } else this.finish('');
   }
 }
 

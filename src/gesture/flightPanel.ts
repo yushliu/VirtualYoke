@@ -61,6 +61,11 @@ export function flightPanel(signal: AbortSignal, hooks: Hooks) {
     hooks.wake();
   }
   function enforce(now: number) {
+    if (cal.collecting && now >= deadline) {
+      cal.timeout();
+      message.textContent = cal.message;
+      controls();
+    }
     const out = tracking.poll(now);
     if (tracking.active && out.state !== previousState) {
       previousState = out.state;
@@ -122,8 +127,7 @@ export function flightPanel(signal: AbortSignal, hooks: Hooks) {
     }
     const obs = pair.observe(s.hands, width, height, s.timestamp);
     if (cal.collecting) {
-      if (now > deadline) cal.timeout();
-      else cal.add(obs.pose, s.timestamp);
+      cal.add(obs.pose, s.timestamp, obs.reason);
       message.textContent = cal.message + (cal.profile ? '，请回到水平中立位。' : '');
     }
     const raw = cal.profile && obs.pose ? axes(cal.profile, obs.pose) : null;

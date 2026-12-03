@@ -121,7 +121,7 @@ function sample(s: Sample) {
   draw(s.hands);
   const obs = pair.observe(s.hands, width, height, s.timestamp);
   if (cal.collecting) {
-    cal.add(obs.pose, s.timestamp);
+    cal.add(obs.pose, s.timestamp, obs.reason);
     progress.textContent = cal.message;
     if (!cal.collecting && cal.attempts.length) {
       const a = cal.attempts.at(-1)!;

@@ -41,6 +41,25 @@ describe('T29 physical hand identity', () => {
     points[0] = { x, y: 0.64, z: 0 };
     return { label, score: 0.95, points, world: points };
   }
+  it('accepts a relaxed two-hand grip and rejects fully open fingers', () => {
+    const pair = new HandPair();
+    const hands = [detection(0.75, 'Right'), detection(0.24, 'Left')];
+    expect(pair.identifyLeft([hands[0]!])).toBe(true);
+    const read = (bend: number) => {
+      for (const hand of hands) {
+        hand.world = hand.points.map((p) => ({ ...p }));
+        for (const i of [5, 9, 13, 17]) {
+          const mcp = hand.world[i]!;
+          const pip = { ...mcp, y: mcp.y - 0.03 };
+          hand.world[i + 1] = pip;
+          hand.world[i + 3] = { x: pip.x, y: pip.y - 0.03 * Math.cos(bend), z: 0.03 * Math.sin(bend) };
+        }
+      }
+      return pair.observe(hands, 640, 480, 50);
+    };
+    expect(read(0.75).pose).not.toBeNull();
+    expect(read(0).pose).toBeNull();
+  });
   it('learns the physical left label and rejects duplicates, crossings, clipping and implausible jumps', () => {
     const pair = new HandPair();
     const left = detection(0.75, 'Right'),
@@ -78,18 +97,56 @@ describe('T30 calibration and axis isolation', () => {
     expect(axes(p, { ...pose(1), shapeR: 0.5 })).toBeNull();
     expect(axes(p, { ...pose(0.78), distance: 240 })).toBeNull();
   });
-  it('requires uninterrupted stable neutral and 15% travel on each side', () => {
+  it('does not join holds across a long loss or accept neutral jitter as pull', () => {
     const c = new Calibration();
     c.begin();
     for (let i = 0; i < 35; i++) c.add(neutral, i * 35);
-    c.add(null, 1300);
-    for (let i = 0; i < 40; i++) c.add(neutral, 1400 + i * 35);
+    c.add(null, 1600);
+    for (let i = 0; i < 40; i++) c.add(neutral, 1700 + i * 35);
     expect(c.step).toBe('neutral');
     hold(c, neutral, 4000);
-    hold(c, pose(0.9), 7000);
+    hold(c, pose(0.985), 7000);
+    c.timeout();
     expect(c.step).toBe('pull');
     expect(c.attempts.at(-1)?.accepted).toBe(false);
     expect(c.profile).toBeUndefined();
+  });
+  it('captures a small pull after a late start, jitter and occasional lost frames in one attempt', () => {
+    const c = new Calibration();
+    hold(c, neutral);
+    c.begin();
+    for (let i = 0; i < 25; i++) c.add(pose(1.04), 3000 + i * 50);
+    expect(c.collecting).toBe(true);
+    expect(c.message).toContain('往胸前收');
+    for (let i = 0; i < 35; i++) {
+      const p = pose(0.945 + (i % 2) * 0.007, 0.18);
+      c.add(i % 5 === 0 ? null : p, 4250 + i * 50);
+    }
+    expect(c.step).toBe('push');
+    hold(c, pose(1.055), 7000);
+    hold(c, pose(1, 0.42), 10000);
+    hold(c, pose(1, -0.42), 13000);
+    const profile = c.profile!;
+    expect(axes(profile, pose(0.945))?.pitch).toBeCloseTo(1, 1);
+    expect(axes(profile, pose(1.055))?.pitch).toBeCloseTo(-1);
+    expect(axes(profile, pose(0.994))?.pitch).toBe(0);
+    expect(axes(profile, { ...pose(1), scaleR: neutral.scaleR * 0.90 })?.pitch).toBe(0);
+  });
+  it('raises the travel floor above a noisy neutral and rejects one palm moving alone', () => {
+    const c = new Calibration();
+    c.begin();
+    for (let i = 0; i < 41; i++) c.add(pose([0.978, 1, 1.022][i % 3]!), i * 50);
+    expect(c.step).toBe('pull');
+    hold(c, pose(0.955), 3000);
+    expect(c.collecting).toBe(true);
+    expect(c.message).toContain('目标 6%');
+    c.timeout();
+    hold(c, { ...pose(1), scaleL: neutral.scaleL * 0.85 }, 6000);
+    expect(c.collecting).toBe(true);
+    expect(c.message).toContain('两只手');
+    c.timeout();
+    hold(c, pose(0.92), 9000);
+    expect(c.step).toBe('push');
   });
 });
 

@@ -105,7 +105,7 @@ export class HandPair {
           reason = '手部位置跳变';
         else {
           this.previous = { left, right, t };
-          if (Math.min(left.grip, right.grip) < 0.55) reason = '请双手放松握持';
+          if (Math.min(left.grip, right.grip) < 0.40) reason = '请像握住方向盘一样，轻轻弯曲两手的手指';
           else
             pose = {
               theta: Math.atan2(dy, dx),

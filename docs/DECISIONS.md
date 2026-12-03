@@ -44,6 +44,10 @@ The project owner accepted the two-hand yoke feasibility stage and requested the
 
 The owner requested the integrated simulator and chose to receive the local build and verification report before supplying human flight records. D05–D07 now run through the production flight entry point. T40, T41 and the physical-camera portion of T42 retain their original criteria. The [acceptance report](verification/2026-12-03-phase-6-8.md) records the automated cases, build provenance, measured workloads and remaining operator sessions.
 
+## 后拉校准容差 · 2026-12-03
+
+操作者反馈原有后拉采集反复失败，要求放宽判定。A02、A03 和 A06 采用以个人中立抖动为基准的推拉门槛，基线从 15% 降到 4%。向胸前收仍产生抬头命令。松握、短暂漏帧和迟到的正确动作均有回归覆盖。[校准算法与规格](GESTURE_SPEC.md#3-feature-extraction-grip-and-neutral-calibration)
+
 ## Release blockers / open questions
 
 - Fore/aft hand motion depth proxy has not been validated on the user's webcam. If foreshortening, grip occlusion or scale variation makes pitch unreliable, discuss alternate mapping or sensor choice with the user before implementation changes.

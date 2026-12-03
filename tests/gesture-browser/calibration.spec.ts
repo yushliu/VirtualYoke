@@ -24,9 +24,11 @@ test('T29–T31 left-hand identification, mirror display, calibration failure an
   };
   await capture(1, 0, 4300);
   await expect(page.locator('#collect')).toContainText('后拉');
-  await capture(0.95, 0, 3300);
-  await expect(page.locator('#progress')).toContainText('不足 15%');
-  await capture(0.8, 0, 3300);
+  await capture(0.99, 0, 3300);
+  await expect(page.locator('#progress')).toContainText('目标 4%');
+  await page.clock.runFor(9300);
+  await expect(page.locator('#collect')).toBeEnabled();
+  await capture(0.95, 0.17, 3300);
   await capture(1.23, 0, 3300);
   await capture(1, 0.5, 3300);
   await capture(1, -0.51, 3300);

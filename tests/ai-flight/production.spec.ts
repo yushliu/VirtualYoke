@@ -43,7 +43,7 @@ test('T32–T36 production calibration, exclusive controls, bounded adjustment, 
     page.evaluate(([s, a, one]) => Reflect.get(window, 'setPose')(s, a, one), [s, a, one]);
   for (const [scale, angle, ms] of [
     [1, 0, 4300],
-    [0.8, 0, 3300],
+    [0.99, 0, 3300],
     [1.23, 0, 3300],
     [1, 0.5, 3300],
     [1, -0.5, 3300],
@@ -51,6 +51,12 @@ test('T32–T36 production calibration, exclusive controls, bounded adjustment, 
     await pose(scale, angle);
     await capture.click();
     await page.clock.runFor(ms);
+    if (scale === 0.99) {
+      await expect(page.locator('#yoke-message')).toContainText('目标 4%');
+      await pose(0.95, 0.16);
+      await page.clock.runFor(1400);
+      await expect(capture).toContainText('前推');
+    }
   }
   await expect(page.locator('#toggle')).toBeDisabled();
   await pose(1, 0);
