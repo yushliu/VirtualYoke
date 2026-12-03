@@ -32,6 +32,10 @@ Revision 1.0. Confirmed product decisions reflect the discussion; engineering de
 | E11 | Medium LOD performance targets and three consecutive AI human circuits | Actual hardware/browser currently unverified; measure, do not invent values |
 | E12 | Suggested MIT for new project, pending explicit owner approval; third-party terms independently recorded | Before public distribution, verify model artifact and SDK licenses; don't assume SDK license covers weights |
 
+## Phase 2–3 calibration · 2026-12-03
+
+E02, E03 and E09 use seed 47922, GF01-v1, the proposed three LOD budgets and a 1,000 kg trainer with CLmax 1.27. The resulting nominal stall speed is 54.2 kt. The 60 Hz implementation uses airspeed-dependent rate response and a swept wheel contact with pre-impact telemetry. The [verification report](verification/2026-12-03-phase-2-3.md) records measured distances, trajectories, resource counts and the remaining human flight evaluation.
+
 ## Release blockers / open questions
 
 - Fore/aft hand motion depth proxy has not been validated on the user's webcam. If foreshortening, grip occlusion or scale variation makes pitch unreliable, discuss alternate mapping or sensor choice with the user before implementation changes.

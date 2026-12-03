@@ -1,22 +1,36 @@
 # GestureFlight — Technical Specification Package
 
 **Revision:** 1.0 · 2026-12-03  
-**Status:** executable simulation workbench. Phase evidence is recorded in [docs/verification](docs/verification/).
+**Status:** playable keyboard trainer at GF01, through Phase 3. Phase evidence is recorded in [docs/verification](docs/verification/).
 
 **Target:** desktop browser, original Three.js implementation, local webcam inference.
 
 ## 本地运行
 
-目前可以在参考网格场景中开始、暂停、继续与重置 60 Hz 仿真。步数、仿真时间与丢弃时间来自当前会话。世界、跑道和键盘飞行从下一阶段开始。验收结果与 Phase 2 入口见 [Phase 1 交接记录](docs/verification/2026-12-03-phase-1.md)。
+点击「开始仿真」后，按 **G** 点火，按住 **R** 加油门。空速约 **55 kt** 时按 **S** 抬头，离地后用短按修正俯仰。初始位置是 GF01 跑道 09，航向 090°，冷机，默认中等地形精细度。每次重置使用相同的种子和起点。
 
-在此目录使用 Node.js 24 和 npm。安装依赖后启动开发服务，打开终端显示的本地网址。
+| 操作 | 按键 |
+| --- | --- |
+| 压头 / 抬头 | W / S |
+| 左右滚转，地面转向 | A / D |
+| 左右方向舵，地面优先转向 | Q / E |
+| 增减油门 / 点火或关车 | R / F，G |
+| 地面刹车 | 按住 B |
+| 驾驶舱 / 追尾，环视 | 1 / 2，鼠标拖动 |
+| 暂停 / 继续 | P 或 Esc |
+
+在应用工程根目录执行下列命令。本次工作区已备好项目内的 Node、依赖和浏览器。重新下载的检出需先准备 Node 24、运行 `npm ci --cache .npm-cache`，再用 `npx playwright install chromium --no-shell` 安装测试浏览器。先设置下列缓存路径，使生成文件留在项目内。
 
 ```sh
-npm ci
-npm run dev
+export PATH="$PWD/.npm-cache/toolchain/node-v24.12.0-darwin-arm64/bin:$PATH"
+export TMPDIR="$PWD/.npm-cache/tmp" PLAYWRIGHT_BROWSERS_PATH="$PWD/.npm-cache/browsers"
+export npm_config_cache="$PWD/.npm-cache" npm_config_userconfig="$PWD/.npm-cache/empty-npmrc" npm_config_globalconfig="$PWD/.npm-cache/global-npmrc"
+export XDG_CACHE_HOME="$PWD/.npm-cache/xdg" XDG_CONFIG_HOME="$PWD/.npm-cache/xdg/config" XDG_DATA_HOME="$PWD/.npm-cache/xdg/data"
+mkdir -p "$TMPDIR"
+npm run dev -- --host 127.0.0.1
 ```
 
-这台 Mac 可在当前终端运行 `export PATH="$HOME/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin:$PATH"` 选择已验证的 Node 24。也可使用常规 Node 24 安装。构建和预览分别运行 `npm run build` 与 `npm run preview`。自动验证使用 `npm run typecheck`、`npm run lint`、`npm test`、`npm run test:sim` 和 `npm run test:e2e`。首次浏览器测试前运行 `npx playwright install chromium`，或在已有 Chrome 的 macOS 终端运行 `PW_CHANNEL=chrome npm run test:e2e`。生产资源均随本地构建提供。
+实测起飞距离、绕场接地数据、自动化与人工项目状态见 [Phase 2–3 交接](docs/verification/2026-12-03-phase-2-3.md)。六大仪表、实时地图、音效、存档和真人键盘绕场由 Phase 4 接手。
 
 ## 專案定位與閱讀方式
 

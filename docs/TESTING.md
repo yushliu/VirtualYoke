@@ -1,6 +1,6 @@
 # Verification, Test Matrix and Final Demo
 
-**Status:** [Phase 0 tooling](verification/2026-12-03-phase-0.md) and [Phase 1 results](verification/2026-12-03-phase-1.md) are verified locally. The latter records T08 and the completed subcases of T01, T07, T26 and T37. Later flight, camera and human acceptance cases are pending. Each test must have an evidence link and actual result before being marked pass.
+**Status:** The [Phase 0](verification/2026-12-03-phase-0.md), [Phase 1](verification/2026-12-03-phase-1.md) and [Phase 2–3](verification/2026-12-03-phase-2-3.md) reports record local results. The Phase 2–3 report covers the seeded world, aircraft dynamics, automated circuit and browser keyboard flights. Its matrix lists the human, audio, map and persistence cases still open.
 
 ## 1. Test environment and reproducibility
 
