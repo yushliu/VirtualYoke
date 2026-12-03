@@ -4,6 +4,12 @@ test('loads the local production scene under a static subpath', async ({ page, b
   const external: string[] = [];
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
+  await page.addInitScript(() => {
+    navigator.mediaDevices.getUserMedia = async () => {
+      document.documentElement.dataset.captureRequested = 'true';
+      throw new Error('Unexpected device access in the workbench');
+    };
+  });
   await page.route('**/*', route => {
     const url = new URL(route.request().url());
     if (url.origin === new URL(baseURL!).origin) return route.continue();
@@ -17,4 +23,5 @@ test('loads the local production scene under a static subpath', async ({ page, b
     canvas instanceof HTMLCanvasElement ? canvas.getContext('webgl2')?.drawingBufferWidth ?? 0 : 0)).toBeGreaterThan(0);
   expect(errors).toEqual([]);
   expect(external).toEqual([]);
+  await expect(page.locator('html')).not.toHaveAttribute('data-capture-requested', 'true');
 });

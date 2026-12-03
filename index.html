@@ -13,7 +13,19 @@
       <canvas id="scene" aria-label="世界坐标参考网格"></canvas>
       <div class="viewport-caption"><b>世界坐标</b><span>+X 东　+Y 上　−Z 北</span></div>
     </section>
-    <footer><p role="status" id="status">正在初始化场景</p></footer>
+    <footer>
+      <dl>
+        <div><dt>物理步数</dt><dd id="tick">0</dd></div>
+        <div><dt>仿真时间</dt><dd><span id="sim-time">0.00</span> <small>s</small></dd></div>
+        <div><dt>固定步频</dt><dd><span id="frequency">—</span> <small>Hz</small></dd></div>
+        <div><dt>丢弃时间</dt><dd><span id="debt">0</span> <small>ms</small></dd></div>
+      </dl>
+      <div class="actions">
+        <button id="toggle" disabled>开始仿真</button>
+        <button id="reset" disabled>重置</button>
+      </div>
+      <p role="status" id="status">正在初始化场景</p>
+    </footer>
   </main>
   <script type="module" src="./src/main.ts"></script>
 </body>

@@ -1,6 +1,7 @@
 import {
-  AxesHelper, Color, Fog, GridHelper, PerspectiveCamera, Scene, WebGLRenderer,
+  AxesHelper, Color, Fog, GridHelper, PerspectiveCamera, Quaternion, Scene, WebGLRenderer,
 } from 'three';
+import type { Pose } from '../simulation/flight';
 
 export function createScene(canvas: HTMLCanvasElement) {
   const renderer = new WebGLRenderer({ canvas, antialias: true });
@@ -13,6 +14,7 @@ export function createScene(canvas: HTMLCanvasElement) {
   axes.setColors(0xf2a366, 0x72cfac, 0x70a7df);
   scene.add(grid, axes);
   const camera = new PerspectiveCamera(40, 1, 0.1, 100);
+  const nextAttitude = new Quaternion();
   camera.position.set(7, 5, 9);
   camera.lookAt(0, 0, 0);
 
@@ -27,6 +29,11 @@ export function createScene(canvas: HTMLCanvasElement) {
   observer.observe(canvas);
   resize();
   return {
+    draw(previous: Pose, current: Pose, alpha: number) {
+      axes.position.copy(previous.position).lerp(current.position, alpha);
+      axes.quaternion.copy(previous.attitude).slerp(nextAttitude.copy(current.attitude), alpha);
+      renderer.render(scene, camera);
+    },
     dispose() {
       observer.disconnect();
       grid.dispose();

@@ -11,3 +11,14 @@ canvas { display: block; width: 100%; height: clamp(18rem, 55vh, 40rem); }
 .viewport-caption { position: absolute; left: 1rem; bottom: 1rem; display: grid; padding: .55rem .85rem; border-radius: .3rem; background: #10212ae8; font-size: .8rem; }
 footer { margin-top: 1.25rem; }
 #status { margin: 0; color: #bbd7d2; }
+dl { flex: 1 1 32rem; display: grid; grid-template-columns: repeat(4, 1fr); gap: .75rem; margin: 0; }
+dt { color: #aac0c3; font-size: .82rem; }
+dd { margin: .2rem 0 0; font: 500 clamp(1.2rem, 2.2vw, 1.75rem)/1.25 ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+small { font: 400 .75rem system-ui, sans-serif; color: #aac0c3; }
+.actions { display: flex; gap: .6rem; }
+button { font: 600 .9rem system-ui, sans-serif; border: 1px solid #58717a; padding: .7rem 1rem; border-radius: .35rem; color: inherit; background: transparent; cursor: pointer; }
+#toggle { color: #1e221c; background: #f2b784; border-color: #f2b784; }
+button:disabled { opacity: .5; cursor: default; }
+button:focus-visible { outline: 3px solid #a8deec; outline-offset: 3px; }
+footer p { flex-basis: 100%; font-size: .88rem; }
+@media (max-width: 35rem) { dl { grid-template-columns: repeat(2, 1fr); } }

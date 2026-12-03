@@ -1,0 +1,18 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "lib": [
+      "ES2022"
+    ],
+    "types": []
+  },
+  "include": [
+    "src/core",
+    "src/world",
+    "src/input",
+    "src/simulation",
+    "src/app/clock.ts",
+    "src/app/events.ts",
+    "src/app/session.ts"
+  ]
+}

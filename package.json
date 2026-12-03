@@ -10,7 +10,7 @@
   "scripts": {
     "dev": "vite",
     "preview": "vite preview",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc -p tsconfig.core.json && tsc --noEmit",
     "lint": "eslint .",
     "test": "vitest run tests/unit",
     "test:sim": "vitest run tests/simulation",

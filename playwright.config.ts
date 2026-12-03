@@ -8,7 +8,10 @@ export default defineConfig({
   use: {
     baseURL,
     channel: process.env.PW_CHANNEL ?? 'chromium',
-    launchOptions: { args: ['--enable-unsafe-swiftshader'] },
+    launchOptions: {
+      args: ['--enable-unsafe-swiftshader'],
+      ignoreDefaultArgs: ['--disable-back-forward-cache'],
+    },
     trace: 'retain-on-failure',
   },
   webServer: {
