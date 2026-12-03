@@ -74,10 +74,10 @@ h1 {
   border-radius: 8px 8px 0 0;
   background: #ccdcd7;
 }
-canvas {
+#scene {
   display: block;
   width: 100%;
-  height: clamp(300px, 55vh, 700px);
+  height: clamp(300px, 48vh, 700px);
   touch-action: none;
   cursor: grab;
 }
@@ -311,7 +311,222 @@ dd {
     monospace;
   color: #d7e1dc;
 }
+[hidden] {
+  display: none !important;
+}
+.mode {
+  color: #d7e7d8;
+  border-left: 1px solid var(--line);
+  padding-left: 12px;
+}
+.dashboard {
+  display: grid;
+  grid-template-columns: minmax(270px, 36%) 1fr;
+  border: 1px solid var(--line);
+  background: #19282a;
+}
+.dashboard:has(#six-pack[hidden]) {
+  grid-template-columns: 1fr;
+}
+#six-pack {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  background: linear-gradient(#354547, #263436);
+  padding: 7px 12px;
+  gap: 4px;
+}
+#six-pack figure {
+  margin: 0;
+  text-align: center;
+  display: grid;
+  justify-items: center;
+}
+#six-pack svg {
+  display: block;
+  width: clamp(72px, 8.5vh, 108px);
+  color: #dce7df;
+  filter: drop-shadow(0px 2px 2px #09181988);
+}
+#six-pack svg text {
+  fill: currentColor;
+  font: 600 7.8px system-ui;
+  text-anchor: middle;
+}
+#six-pack figcaption {
+  font: 11px system-ui;
+  color: #bccfc7;
+}
+#six-pack figcaption b {
+  font:
+    600 11px ui-monospace,
+    monospace;
+  color: #fff2d9;
+  white-space: nowrap;
+}
+.console {
+  border: 0;
+  grid-template-columns: 1fr 1fr;
+  align-content: center;
+}
+.console > div {
+  padding: 8px clamp(10px, 1.2vw, 20px);
+}
+.actions {
+  flex-wrap: wrap;
+}
+.console .surfaces {
+  grid-column: 1/-1;
+  display: flex;
+  gap: 18px;
+  flex-wrap: wrap;
+  border-top: 1px solid var(--line);
+  font: 12px system-ui;
+  color: var(--muted);
+}
+.surfaces span {
+  color: #ebd5ad;
+  font:
+    600 13px ui-monospace,
+    monospace;
+}
+#map {
+  position: absolute;
+  top: 59px;
+  right: 14px;
+  width: clamp(170px, 18vw, 250px);
+  height: clamp(118px, 17vh, 166px);
+  border: 1px solid #eef3d68c;
+  overflow: hidden;
+  border-radius: 5px;
+  box-shadow: 0 3px 16px #14202133;
+  background: #395354;
+}
+#map.expanded {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+}
+#map-base {
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+  cursor: grab;
+}
+#marker {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+}
+#marker svg {
+  position: absolute;
+  left: -12px;
+  top: -12px;
+  width: 24px;
+  height: 24px;
+}
+.north,
+.chart-tools {
+  position: absolute;
+  top: 5px;
+  right: 6px;
+}
+.north {
+  left: 6px;
+  right: auto;
+  pointer-events: none;
+  background: #213637db;
+  color: #fff2cd;
+  border-radius: 2px;
+  padding: 1px 4px;
+  font:
+    700 11px/18px ui-monospace,
+    monospace;
+}
+.chart-tools {
+  display: flex;
+  gap: 3px;
+}
+.chart-tools button {
+  font-size: 11px;
+  min-height: 23px;
+  padding: 2px 6px;
+}
+#follow[aria-pressed='true'] {
+  background: #e3ead4;
+  color: #1b342b;
+}
+#map.expanded .chart-tools,
+#map.expanded .north {
+  top: 62px;
+}
+.map-switch {
+  pointer-events: auto;
+  display: flex;
+  gap: 4px;
+  margin-left: auto;
+  margin-right: 6px;
+}
+.map-switch button {
+  min-height: 30px;
+  background: #1a2b2de8;
+}
+.viewport:has(.expanded) .hud {
+  bottom: 10px;
+  left: auto;
+  right: 10px;
+}
+#notice {
+  margin: 6px 0;
+  color: #efd4a3;
+}
+dialog {
+  background: #203234;
+  color: #f0efe5;
+  border: 1px solid #7c9088;
+  border-radius: 8px;
+  width: 330px;
+  padding: 20px;
+}
+dialog::backdrop {
+  background: #07131099;
+}
+dialog h2 {
+  margin: 0 0 12px;
+  font-size: 20px;
+}
+dialog label {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin: 12px 0;
+}
+#log-text {
+  width: 100%;
+  background: #192b2c;
+  color: #deebdd;
+  border: 1px solid var(--line);
+  padding: 8px;
+  font:
+    12px/1.5 ui-monospace,
+    monospace;
+}
 @media (max-width: 780px) {
+  .dashboard {
+    grid-template-columns: 1fr;
+  }
+  #six-pack {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .field {
+    gap: 4px;
+  }
+  .mode {
+    display: none;
+  }
   header {
     height: 56px;
   }

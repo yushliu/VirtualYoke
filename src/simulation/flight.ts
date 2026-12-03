@@ -239,6 +239,18 @@ export class FlightSimulation {
     this.current = this.initialSnapshot(initial);
   }
 
+  restore(state: AircraftState) {
+    const flow = airflow(state);
+    const stallWarning = !state.onGround && (state.stalled || flow.alpha > radians(12.5) || flow.speed < 31);
+    // Reconstruct heading rate from the body's angular velocity over the preceding fixed step.
+    const priorAttitude = integrateBodyRate(state.attitude, state.angularVelocityBody, -dt);
+    this.current = this.result(
+      { ...state, stallWarning, applied: NEUTRAL, appliedBrake: 0 },
+      [],
+      angles(airflow({ ...state, attitude: priorAttitude })).headingRad,
+    );
+  }
+
   step(control: ControlFrame, dtS = dt): StepResult {
     const { state: s, readout: r } = this.current,
       tick = s.tick + 1;

@@ -1,5 +1,5 @@
 import { PhysicalInput } from '../input/controls';
-import { FlightSimulation, type Pose } from '../simulation/flight';
+import { FlightSimulation, type AircraftState, type Pose } from '../simulation/flight';
 import type { WorldQuery } from '../world/query';
 import { FixedStepClock } from './clock';
 import { EventQueue } from './events';
@@ -52,6 +52,12 @@ export class SimulationSession {
     this.droppedMs = 0;
     this.events.drain();
     this.pause('manual');
+  }
+
+  restore(state: AircraftState): void {
+    this.reset();
+    this.simulation.restore(state);
+    this.previous = this.current;
   }
 
   frame(nowMs: number): void {

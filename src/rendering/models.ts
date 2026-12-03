@@ -100,11 +100,23 @@ export function aircraftModel() {
   box(cockpit, dark, 0, 0.13, -0.87, 1.43, 0.33, 0.32);
   for (const side of [-1, 1])
     rod(cockpit, cream, [0.67 * side, 0.07, -0.91], [0.57 * side, 1.1, -0.65], 0.035);
+  const yoke = new Group();
+  cockpit.add(yoke);
+  yoke.position.set(0, 0.405, -0.81);
+  rod(yoke, dark, [0, 0, -0.15], [0, 0, 0], 0.022);
+  for (const side of [-1, 1]) {
+    rod(yoke, navy, [0, 0, 0], [side * 0.14, -0.018, 0.018], 0.022);
+    rod(yoke, dark, [side * 0.14, -0.018, 0.018], [side * 0.16, 0.073, 0.03], 0.026);
+    oval(yoke, gold, side * 0.16, 0.073, 0.03, 0.025, 0.014, 0.025);
+  }
   return {
+    yoke,
     root,
     body,
     cockpit,
     animate(s: AircraftState, elapsed: number) {
+      yoke.rotation.z = -s.applied.roll * 1.05;
+      yoke.position.z = -0.81 + s.applied.pitch * 0.07;
       prop.rotation.z = (prop.rotation.z + elapsed * s.rpmNormalized * 95) % (2 * Math.PI);
       elevator.rotation.x = -s.applied.pitch * 0.36;
       rudder.rotation.y = s.applied.yaw * 0.42;
