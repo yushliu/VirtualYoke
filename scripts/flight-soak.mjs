@@ -10,8 +10,8 @@ const root = await realpath('.');
 const ai = process.argv.includes('--ai');
 const port = Number(process.env.SOAK_PORT ?? (ai ? 4198 : 4197));
 const scenario = ai ? 'ai-fixture' : 'keyboard-final';
-const dest = resolve(root, 'docs/verification/' + scenario + '-soak.json');
-if (!(await realpath(resolve(root, 'docs/verification'))).startsWith(root + sep))
+const evidenceDir = await realpath(resolve(root, 'docs/verification'));
+if (!evidenceDir.startsWith(root + sep))
   throw Error('Evidence path');
 const server = await preview({
   base: '/gestureflight/',
@@ -243,10 +243,10 @@ try {
     errors,
     ...result,
   };
-  const output = evidence.complete
-    ? dest
-    : resolve(root, '.npm-cache/' + scenario + '-soak-interrupted.json');
-  await writeFile(output, JSON.stringify(evidence, null, 2) + '\n', { flag: 'w' });
+  const outcome = evidence.complete ? 'complete' : 'interrupted';
+  const timestamp = evidence.date.replace(/[:.]/g, '-');
+  const output = resolve(evidenceDir, scenario + '-' + outcome + '-' + timestamp + '.json');
+  await writeFile(output, JSON.stringify(evidence, null, 2) + '\n', { flag: 'wx' });
   console.log(output, result.complete, result.status);
   if (!result.complete) process.exitCode = 1;
 } finally {

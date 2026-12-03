@@ -140,7 +140,9 @@ try {
     snapshots,
     measurement,
   };
-  await writeFile(resolve(out, 'vision-soak.json'), JSON.stringify(evidence, null, 2) + '\n');
+  const output = resolve(out, 'vision-soak-' + evidence.date.replace(/[:.]/g, '-') + '.json');
+  await writeFile(output, JSON.stringify(evidence, null, 2) + '\n', { flag: 'wx' });
+  console.log(output);
   console.log('Final counts', snapshots.at(-1), 'timing', measurement.wallMeasuredS);
   if (
     forbidden.length ||
