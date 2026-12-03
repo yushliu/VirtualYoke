@@ -62,6 +62,10 @@ test('T25 validates envelope, pose, ground/water clearance and engine before any
   repo.saveFlight(world.seed, s, 'cockpit');
   const raw = data.get(SAVE_KEY)!;
   const envelope = JSON.parse(raw);
+  expect(envelope.worldSeed).toBe(String(world.seed));
+  expect(envelope.generatorVersion).toBe(String(WORLD.version));
+  data.set(SAVE_KEY, JSON.stringify({ ...envelope, worldSeed: world.seed, generatorVersion: WORLD.version }));
+  expect(repo.loadFlight()?.world.seed).toBe(world.seed);
   for (const corrupt of [
     '{',
     'null',

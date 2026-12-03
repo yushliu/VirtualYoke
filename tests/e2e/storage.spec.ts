@@ -17,7 +17,7 @@ test('T24–T26 stationary save, settings, confirmed world reset and same seed c
   await page.locator('#save').click();
   const save = await page.evaluate((k) => JSON.parse(localStorage.getItem(k)!), SAVE_KEY);
   expect(save.aircraft.contact).toBe('parked');
-  expect(save.worldSeed).toBe(seed);
+  expect(save.worldSeed).toBe(String(seed));
   expect(await page.evaluate((k) => JSON.parse(localStorage.getItem(k)!).volume, SETTINGS_KEY)).toBe(0.38);
   await page.reload();
   await page.locator('#continue').click();

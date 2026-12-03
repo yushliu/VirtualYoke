@@ -68,14 +68,19 @@ function envelope(raw: string) {
 function readFlight(raw: string) {
   const data = envelope(raw);
   if (
-    data.generatorVersion !== WORLD.version ||
+    (data.generatorVersion !== String(WORLD.version) && data.generatorVersion !== WORLD.version) ||
     data.airportLayoutId !== WORLD.layout ||
     data.aircraftConfigId !== TRAINER.id ||
     typeof data.savedAtIso !== 'string' ||
     !Number.isFinite(Date.parse(data.savedAtIso))
   )
     throw invalid();
-  const seed = integer(data.worldSeed, 0, 0xffffffff),
+  // Early local previews wrote numeric IDs. New envelopes use the V1 string representation.
+  const seedValue =
+    typeof data.worldSeed === 'string' && /^(0|[1-9]\d{0,9})$/.test(data.worldSeed)
+      ? Number(data.worldSeed)
+      : data.worldSeed;
+  const seed = integer(seedValue, 0, 0xffffffff),
     world = createWorld(seed);
   const a = object(data.aircraft),
     tick = integer(a.tick, 0, Number.MAX_SAFE_INTEGER - 1);
@@ -175,9 +180,9 @@ export class SaveRepository {
       schemaVersion: 1,
       appVersion: '0.1.0',
       savedAtIso: new Date().toISOString(),
-      generatorVersion: WORLD.version,
+      generatorVersion: String(WORLD.version),
       airportLayoutId: WORLD.layout,
-      worldSeed: seed,
+      worldSeed: String(seed),
       aircraftConfigId: TRAINER.id,
       aircraft,
       cameraMode: camera,
