@@ -52,6 +52,10 @@ The owner requested the integrated simulator and chose to receive the local buil
 
 操作者反馈整页设定仍频繁采集失败，要求进一步降低动作门槛。A02、A03、A06 的正式设定与诊断页均采用基于中立抖动的 2% 推拉和 7° 旋转起始门槛。静止时测得的倾斜与掌幅抖动同时用于飞行回中死区。采集超过 10 秒会继续等待有效手势，操作者也可以选择重采当前一步。设备中断、正常追踪丢失与显式恢复依照既有飞行规则。[设定规格](GESTURE_SPEC.md#3-feature-extraction-grip-and-neutral-calibration)
 
+## 摄像头抖动与实际舵量 · 2026-12-03
+
+操作者指出手部身份识别正常，但手和镜头之间的采样可有约 5%–10% 抖动，且模拟器输出过于敏感。本次把稳定性的判定移到采样窗口的中心，并在方向量归一化前估计持续运动。推拉与转动的基础目标仍为 2% 和 7°。飞行和诊断页共享同一状态估计，飞行跟踪中断沿用原失效期限。[校准与输出回归](../tests/unit/yoke-jitter.test.ts)
+
 ## Release blockers / open questions
 
 - Fore/aft hand motion depth proxy has not been validated on the user's webcam. If foreshortening, grip occlusion or scale variation makes pitch unreliable, discuss alternate mapping or sensor choice with the user before implementation changes.

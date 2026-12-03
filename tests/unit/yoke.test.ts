@@ -189,20 +189,20 @@ describe('T30 calibration and axis isolation', () => {
     expect(c.step).toBe('pull');
     expect(c.collecting).toBe(true);
   });
-  it('raises the travel floor above a noisy neutral and rejects one palm moving alone', () => {
+  it('separates modest neutral scatter from a held displacement and rejects one palm moving alone', () => {
     const c = new Calibration();
     c.begin();
     for (let i = 0; i < 41; i++) c.add(pose([0.978, 1, 1.022][i % 3]!), i * 50);
     expect(c.step).toBe('pull');
-    hold(c, pose(0.97), 3000);
+    hold(c, pose(0.993), 3000);
     expect(c.collecting).toBe(true);
-    expect(c.message).toContain('目标 4%');
+    expect(c.message).toContain('目标 2%');
     c.timeout();
     hold(c, { ...pose(1), scaleL: neutral.scaleL * 0.85 }, 6000);
     expect(c.collecting).toBe(true);
-    expect(c.message).toContain('两只手');
+    expect(c.message).toContain('双手一起');
     c.timeout();
-    hold(c, pose(0.92), 9000);
+    hold(c, pose(0.97), 9000);
     expect(c.step).toBe('push');
   });
 });

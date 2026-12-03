@@ -1,7 +1,7 @@
 import { drawHands } from './preview';
 import { Camera, type Sample } from '../vision/camera';
 import { HandPair, type Detection } from './hands';
-import { Calibration, YokeFilter, axes, median } from './yoke';
+import { Calibration, YokeFilter, YokeSignal, axes, median } from './yoke';
 import { instructions, labels, measureTrial, summarize, type Reading, type Trial } from './trials';
 
 function element<T extends HTMLElement>(id: string) {
@@ -25,6 +25,7 @@ const mirror = element<HTMLInputElement>('mirror'),
   condition = element<HTMLInputElement>('condition');
 const output = element<HTMLTextAreaElement>('output');
 const names = { neutral: '中立', pull: '后拉', push: '前推', left: '左转', right: '右转' };
+const handInput = new YokeSignal();
 let pair = new HandPair(),
   cal = new Calibration(),
   filter = new YokeFilter();
@@ -135,7 +136,8 @@ function sample(s: Sample) {
     }
   }
   const raw = obs.pose && cal.profile ? axes(cal.profile, obs.pose) : null;
-  const filtered = filter.update(raw, s.timestamp);
+  const stabilized = handInput.update(cal.profile, obs.pose, s.timestamp);
+  const filtered = filter.update(stabilized, s.timestamp);
   readout.textContent = [
     '帧 ' + s.seq + ' · ' + s.timestamp.toFixed(0) + ' ms · ' + width + ' × ' + height,
     '握持分数  左 ' + fmt(obs.left?.grip) + '  右 ' + fmt(obs.right?.grip),

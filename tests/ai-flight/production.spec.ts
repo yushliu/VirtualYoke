@@ -168,6 +168,38 @@ test('full-page guide accepts a late small pull without clicking retry and can b
   await expect(page.locator('#tick')).toHaveText('0');
 });
 
+test('noisy webcam holds calibrate and the applied elevator stays steady until both hands deliberately move', async ({ page, context }) => {
+  await context.grantPermissions(['camera']);
+  await page.clock.install();
+  await installSyntheticHands(page);
+  await page.goto('./');
+  await page.locator('#yoke-enable').click();
+  await expect(page.locator('#yoke-stage')).toHaveText('正在识别');
+  await page.clock.runFor(900);
+  await page.evaluate(() => Reflect.get(window, 'setJitter')(0.10, 0.09));
+  const pose = (s: number, a: number) => page.evaluate(([s, a]) => Reflect.get(window, 'setPose')(s, a, false), [s, a]);
+  for (const [step, scale, angle] of [
+    ['neutral', 1, 0], ['pull', 0.82, 0], ['push', 1.18, 0],
+    ['left', 1, 0.45], ['right', 1, -0.45],
+  ] as const) {
+    await expect(page.locator('#yoke-panel')).toHaveAttribute('data-step', step);
+    await pose(scale, angle);
+    await page.clock.runFor(3000);
+  }
+  await pose(1, 0);
+  await page.clock.runFor(1800);
+  await page.locator('#toggle').click();
+  await page.clock.runFor(800);
+  await expect(page.locator('#elevator')).toHaveText('0%');
+  await expect(page.locator('#rudder')).toHaveText('0%');
+  await pose(0.88, 0);
+  await page.clock.runFor(1800);
+  expect(parseInt((await page.locator('#elevator').textContent())!)).toBeGreaterThan(35);
+  await pose(1.15, 0);
+  await page.clock.runFor(1800);
+  expect(parseInt((await page.locator('#elevator').textContent())!)).toBeLessThan(-55);
+});
+
 test('real worker continues tracking on the start page after automatic setup', async ({ page, context }) => {
   test.setTimeout(60000);
   await context.grantPermissions(['camera']);

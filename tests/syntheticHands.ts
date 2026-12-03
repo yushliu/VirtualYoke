@@ -1,17 +1,21 @@
 import type { Page } from '@playwright/test';
 export async function installSyntheticHands(page: Page, keepRealInference = false) {
   await page.addInitScript((keepWorker) => {
-    let scale = 1,
-      angle = 0,
+    let scaleCenter = 1,
+      angleCenter = 0,
+      scaleJitter = 0, angleJitter = 0, frame = 0,
       single = true;
     Object.assign(window, {
       setPose: (s: number, a: number, one: boolean) => {
-        scale = s;
-        angle = a;
+        scaleCenter = s;
+        angleCenter = a;
         single = one;
       },
     });
-    const hand = (side: number) => {
+    Object.assign(window, { setJitter: (scale: number, angle: number) => {
+      scaleJitter = scale; angleJitter = angle;
+    } });
+    const hand = (side: number, scale: number, angle: number) => {
       const x = 0.5 + side * 0.19 * scale * Math.cos(angle),
         y = 0.5 - side * 0.19 * (640 / 480) * scale * Math.sin(angle);
       const points = Array.from({ length: 21 }, (_, i) => {
@@ -27,7 +31,11 @@ export async function installSyntheticHands(page: Page, keepRealInference = fals
       }
       return { label: side < 0 ? 'Right' : 'Left', score: 0.98, points, world };
     };
-    const fixtureHands = () => (single ? [hand(-1)] : [hand(1), hand(-1)]);
+    const fixtureHands = () => {
+      const noise = [1, -1, 0.65, -0.65][frame++ % 4]!;
+      const scale = scaleCenter * (1 + scaleJitter * noise), angle = angleCenter + angleJitter * noise;
+      return single ? [hand(-1, scale, angle)] : [hand(1, scale, angle), hand(-1, scale, angle)];
+    };
     if (keepWorker) {
       // Preserve the actual WASM workload and original capture timestamps. Only the
       // handedness/landmarks are synthetic, after inference on the test-pattern frame.

@@ -1,5 +1,5 @@
 import { HandPair } from './hands';
-import { Calibration, axes } from './yoke';
+import { Calibration, YokeSignal } from './yoke';
 import { drawHands } from './preview';
 import { guideCopy, guideSteps, motionGuide, type GuideStep } from './motionGuide';
 import { FlightTracking } from './flightTracking';
@@ -30,6 +30,7 @@ export function flightPanel(signal: AbortSignal, hooks: Hooks) {
   const animate = motionGuide(element('guide-motion') as HTMLCanvasElement, signal);
   const progress = Array.from(panel.querySelectorAll('.setup-steps li'));
   const tracking = new FlightTracking();
+  const handInput = new YokeSignal();
   let selected = false, setup = false, online = false, readyModel = false;
   let step: GuideStep | null = null, prepareUntil = 0, retryAt = 0;
   let pair = new HandPair(), cal = new Calibration(), format = '', previousState = '';
@@ -162,7 +163,7 @@ export function flightPanel(signal: AbortSignal, hooks: Hooks) {
         }
       }
     }
-    const raw = cal.profile && obs.pose ? axes(cal.profile, obs.pose) : null;
+    const raw = handInput.update(cal.profile, obs.pose, s.timestamp);
     tracking.sample(raw, Number(!!obs.left) + Number(!!obs.right), s.timestamp);
     hooks.sample(!!raw, now, tracking.active && tracking.poll(now).state === 'ENGAGED');
     if (cal.profile && !tracking.active)
