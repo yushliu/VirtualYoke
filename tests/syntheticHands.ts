@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
-export async function installSyntheticHands(page: Page) {
-  await page.addInitScript(() => {
+export async function installSyntheticHands(page: Page, keepRealInference = false) {
+  await page.addInitScript((keepWorker) => {
     let scale = 1,
       angle = 0,
       single = true;
@@ -27,6 +27,27 @@ export async function installSyntheticHands(page: Page) {
       }
       return { label: side < 0 ? 'Right' : 'Left', score: 0.98, points, world };
     };
+    const fixtureHands = () => (single ? [hand(-1)] : [hand(1), hand(-1)]);
+    if (keepWorker) {
+      // Preserve the actual WASM workload and original capture timestamps. Only the
+      // handedness/landmarks are synthetic, after inference on the test-pattern frame.
+      const timing: { seq: number; acquired: number; returned: number }[] = [];
+      Object.assign(window, { soakTiming: timing });
+      const NativeWorker = window.Worker;
+      window.Worker = class extends NativeWorker {
+        constructor(url: URL | string, options?: WorkerOptions) {
+          super(url, options);
+          this.addEventListener('message', ({ data }) => {
+            if (data.kind === 'result') {
+              data.hands = fixtureHands();
+              timing.push({ seq: data.seq, acquired: data.timestamp, returned: performance.now() });
+              if (timing.length > 20) timing.shift();
+            }
+          });
+        }
+      };
+      return;
+    }
     class SyntheticWorker {
       onmessage: ((e: { data: object }) => void) | null = null;
       postMessage(d: { kind: string; epoch: number; seq: number; timestamp: number; frame?: ImageBitmap }) {
@@ -39,7 +60,7 @@ export async function installSyntheticHands(page: Page) {
                 epoch: d.epoch,
                 seq: d.seq,
                 timestamp: d.timestamp,
-                hands: single ? [hand(-1)] : [hand(1), hand(-1)],
+                hands: fixtureHands(),
               };
         this.onmessage?.({ data: reply });
       }
@@ -53,5 +74,5 @@ export async function installSyntheticHands(page: Page) {
       return window.setTimeout(() => cb(performance.now(), {} as VideoFrameCallbackMetadata), 33);
     };
     HTMLVideoElement.prototype.cancelVideoFrameCallback = clearTimeout;
-  });
+  }, keepRealInference);
 }

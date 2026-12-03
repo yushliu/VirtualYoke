@@ -20,7 +20,7 @@
     "test:e2e": "npm run build && playwright test",
     "build": "vite build",
     "build:local": "npm run prepare:gesture && vite build --mode local-ai",
-    "test:soak": "node scripts/keyboard-soak.mjs"
+    "test:soak": "node scripts/flight-soak.mjs"
   },
   "dependencies": {
     "three": "0.187.0"

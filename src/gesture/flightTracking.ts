@@ -52,6 +52,7 @@ export class FlightTracking {
   private lose() {
     if (this.losing) return;
     this.losing = true;
+    this.similarSince = Infinity;
     this.filter = new YokeFilter();
     this.stableSince = Infinity;
   }
@@ -68,16 +69,17 @@ export class FlightTracking {
       this.adjusting = true;
     // Brief occlusion at a known pose can rejoin without moving the yoke back to center.
     const age = stamp - this.lastDual;
+    if (stamp - this.lastSample > 120) this.similarSince = Infinity;
     if (
       this.losing &&
       raw &&
-      age < 350 &&
-      stamp - this.lastSample < 120 &&
+      age < 500 &&
+      (age < 350 || this.similarSince !== Infinity) &&
       Math.max(Math.abs(raw.roll - this.lastGood.roll), Math.abs(raw.pitch - this.lastGood.pitch)) <= 0.18
     ) {
       this.similarSince = Math.min(this.similarSince, stamp);
       if (stamp - this.similarSince >= 100) {
-        const gain = Math.min(1, (350 - age) / 230);
+        const gain = Math.min(1, Math.max(0, (350 - age) / 230));
         this.filter.resumeFrom(
           { roll: this.held.roll * gain, pitch: this.held.pitch * gain },
           this.lastSample,
@@ -109,7 +111,9 @@ export class FlightTracking {
   poll(now: number) {
     if (!this.active) return { ...zero, gain: 0, pause: false, state: 'READY', stamp: -Infinity };
     const age = now - this.lastDual;
-    if (age > 120) this.lose();
+    // Rendering may run just before the next worker reply. Fade on wall time;
+    // decide whether acquisition continuity actually broke when that sample arrives.
+    const grace = this.losing || age > 120;
     const adjustment = this.adjusting && now - this.lastSample <= 120 && (this.count === 1 || !!this.lastRaw);
     const pause = age >= (adjustment ? 3000 : 500);
     const gain = pause ? 0 : Math.min(1, Math.max(0, (350 - age) / 230));
@@ -118,8 +122,8 @@ export class FlightTracking {
       pitch: gain ? this.held.pitch * gain : 0,
       gain,
       pause,
-      state: pause ? 'TRACKING_PAUSED' : adjustment ? 'ADJUSTING' : this.losing ? 'GRACE' : 'ENGAGED',
-      stamp: this.losing ? -Infinity : this.lastDual,
+      state: pause ? 'TRACKING_PAUSED' : adjustment ? 'ADJUSTING' : grace ? 'GRACE' : 'ENGAGED',
+      stamp: grace ? -Infinity : this.lastDual,
     };
   }
 }

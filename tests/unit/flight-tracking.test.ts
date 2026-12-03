@@ -53,6 +53,25 @@ it('T35 permits the physical edge between camera frames and blends a plausible b
   expect(recovered.roll).toBeGreaterThan(0);
   expect(recovered.roll).toBeLessThanOrEqual(1);
 });
+it('T31/T34 distinguishes inference delivery latency from lost acquisition frames', () => {
+  const t = engaged();
+  expect(t.poll(725).state).toBe('GRACE');
+  // Returned at 745 ms, acquired at 700 ms: 100 ms between two valid exposures.
+  t.sample({ roll: 0.5, pitch: -0.2 }, 2, 700);
+  expect(t.poll(745).state).toBe('ENGAGED');
+  expect(t.poll(1200).pause).toBe(true);
+});
+
+it('T34 a fresh matching pose returning at 250 ms can finish confirmation before the 500 ms deadline', () => {
+  const t = engaged();
+  t.poll(790);
+  for (const ms of [850, 900, 950]) t.sample({ roll: 1, pitch: -1 }, 2, ms);
+  const result = t.poll(951);
+  expect(result.state).toBe('ENGAGED');
+  expect(result.roll).toBeGreaterThan(0);
+  expect(result.roll).toBeLessThanOrEqual(0.2);
+});
+
 it('T35 neutral regrip recovers smoothly during an adjustment; T36 paused recovery needs explicit start', () => {
   const t = engaged();
   t.sample(null, 1, 630);
