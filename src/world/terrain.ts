@@ -100,6 +100,14 @@ export function terrainHeight(seed: number, x: number, z: number) {
   const land = -175 + 320 * broad + 140 * hills + 2000 * mountain * mountain + 35 * detail;
   return center.y + (land - center.y) * smooth(Math.min(1, flatDistance / 2800));
 }
+export function terrainNormal(seed: number, x: number, z: number, heightM: number) {
+  if (heightM <= WORLD.seaLevel || Math.max(Math.abs(x), Math.abs(z)) < GF01.flatRadius - 1) return UP;
+  const nx = (terrainHeight(seed, x - 1, z) - terrainHeight(seed, x + 1, z)) / 2;
+  const nz = (terrainHeight(seed, x, z - 1) - terrainHeight(seed, x, z + 1)) / 2;
+  const n = Math.hypot(nx, 1, nz);
+  return vec(nx / n, 1 / n, nz / n);
+}
+
 export function createWorld(seed: number = WORLD.seed): WorldQuery {
   if (!Number.isSafeInteger(seed)) throw new RangeError('Expected an integer world seed');
   function sampleSurface(east: number, south: number): SurfaceSample {
@@ -113,10 +121,7 @@ export function createWorld(seed: number = WORLD.seed): WorldQuery {
     }
     const heightM = terrainHeight(seed, x, z);
     if (heightM <= WORLD.seaLevel) return { heightM: WORLD.seaLevel, normal: UP, kind: 'water' };
-    const nx = (terrainHeight(seed, x - 1, z) - terrainHeight(seed, x + 1, z)) / 2;
-    const nz = (terrainHeight(seed, x, z - 1) - terrainHeight(seed, x, z + 1)) / 2;
-    const n = Math.hypot(nx, 1, nz);
-    return { heightM, normal: vec(nx / n, 1 / n, nz / n), kind: 'terrain' };
+    return { heightM, normal: terrainNormal(seed, x, z, heightM), kind: 'terrain' };
   }
   return Object.freeze({
     seed,

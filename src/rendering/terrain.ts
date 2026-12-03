@@ -1,12 +1,13 @@
 import { BufferGeometry, Float32BufferAttribute, Mesh, MeshLambertMaterial, Color, Group } from 'three';
 import { selectChunks, PRESETS, type Tile } from '../world/chunks';
-import { hash, terrainHeight, WORLD } from '../world/terrain';
+import { hash, terrainHeight, terrainNormal, WORLD } from '../world/terrain';
 
 export type Quality = keyof typeof PRESETS;
 export function tileGeometry(seed: number, tile: Tile) {
   const { x, z, size, steps } = tile,
     positions: number[] = [],
     colors: number[] = [],
+    normals: number[] = [],
     indices: number[] = [];
   const shade = new Color();
   function vertex(i: number, j: number, skirt = false) {
@@ -33,6 +34,8 @@ export function tileGeometry(seed: number, tile: Tile) {
     shade.multiplyScalar(shadeValue);
     positions.push(dx, Math.max(h, WORLD.seaLevel) - (skirt ? Math.max(32, size / 30) : 0), dz);
     colors.push(shade.r, shade.g, shade.b);
+    const normal = terrainNormal(seed, east, south, h);
+    normals.push(normal.x, normal.y, normal.z);
     return positions.length / 3 - 1;
   }
   const row = steps + 1;
@@ -64,7 +67,7 @@ export function tileGeometry(seed: number, tile: Tile) {
   geometry.setAttribute('position', new Float32BufferAttribute(positions, 3));
   geometry.setAttribute('color', new Float32BufferAttribute(colors, 3));
   geometry.setIndex(indices);
-  geometry.computeVertexNormals();
+  geometry.setAttribute('normal', new Float32BufferAttribute(normals, 3));
   return geometry;
 }
 export class TerrainView extends Group {

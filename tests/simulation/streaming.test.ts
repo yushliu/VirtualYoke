@@ -53,6 +53,10 @@ it('T03 mesh vertices sample the collision surface independently of resolution a
       for (let i = 0; i < (steps + 1) ** 2; i += steps / 2) {
         const collision = world.sampleSurface(x + p.getX(i), z + p.getZ(i));
         expect(p.getY(i)).toBeCloseTo(collision.heightM, 3);
+        const normals = g.getAttribute('normal');
+        expect(normals.getX(i)).toBeCloseTo(collision.normal.x, 5);
+        expect(normals.getY(i)).toBeCloseTo(collision.normal.y, 5);
+        expect(normals.getZ(i)).toBeCloseTo(collision.normal.z, 5);
       }
       g.dispose();
     }
