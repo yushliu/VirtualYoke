@@ -1,0 +1,528 @@
+{
+  "onBoard": {
+    "version": "0.1.0",
+    "build": "./assets/index-Dfep81un.js",
+    "date": "2026-12-03T20:32:15.270Z",
+    "seed": 47922,
+    "quality": "Medium",
+    "viewport": [
+      1280,
+      720
+    ],
+    "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "camera": {
+      "width": 640,
+      "height": 480,
+      "frameRate": 20,
+      "delegate": "CPU",
+      "worker": true
+    },
+    "modeChanges": 0,
+    "resets": 0,
+    "warmupS": 30,
+    "wallMeasuredS": 900.0139000000022,
+    "activeSimS": 899.9973000000008,
+    "airborneS": 899.9973000000008,
+    "aiFlightS": 899.9973000000008,
+    "trackingS": 899.6803000000044,
+    "frames": 54002,
+    "medianFps": 59.880239520958085,
+    "onePercentLowFps": 54.054054054054056,
+    "maxFrameMs": 19.100000001490116,
+    "framesAbove100ms": 0,
+    "physicsTicks": 54001,
+    "simulatedS": 900.0166666666667,
+    "droppedDebtMs": 0,
+    "valid": 17970,
+    "invalid": 0,
+    "dropped": 30,
+    "stale": 0,
+    "events": [],
+    "rateWindowsAtLeastHalfTracked": 900,
+    "invalidFraction": 0,
+    "trackingCoverage": 0.999647776721112,
+    "freshHzMedian": 20,
+    "acquisitionToPhysicsMs": {
+      "count": 17969,
+      "p50": 34.5,
+      "p95": 35.5
+    },
+    "resources": {
+      "peak": {
+        "chunks": 131,
+        "tiles": 58,
+        "geometries": 159,
+        "textures": 0,
+        "audioNodes": 11,
+        "workers": 1,
+        "tracks": 1,
+        "inFlight": 1
+      },
+      "last": {
+        "chunks": 119,
+        "tiles": 58,
+        "geometries": 159,
+        "textures": 0,
+        "audioNodes": 11,
+        "workers": 1,
+        "tracks": 1,
+        "inFlight": 0
+      },
+      "minutes": [
+        {
+          "second": 0,
+          "resources": {
+            "chunks": 128,
+            "tiles": 8,
+            "geometries": 114,
+            "textures": 0,
+            "audioNodes": 11,
+            "workers": 1,
+            "tracks": 1,
+            "inFlight": 0
+          }
+        },
+        {
+          "second": 60,
+          "resources": {
+            "chunks": 126,
+            "tiles": 8,
+            "geometries": 132,
+            "textures": 0,
+            "audioNodes": 11,
+            "workers": 1,
+            "tracks": 1,
+            "inFlight": 0
+          }
+        },
+        {
+          "second": 120,
+          "resources": {
+            "chunks": 124,
+            "tiles": 40,
+            "geometries": 140,
+            "textures": 0,
+            "audioNodes": 11,
+            "workers": 1,
+            "tracks": 1,
+            "inFlight": 0
+          }
+        },
+        {
+          "second": 180,
+          "resources": {
+            "chunks": 131,
+            "tiles": 40,
+            "geometries": 142,
+            "textures": 0,
+            "audioNodes": 11,
+            "workers": 1,
+            "tracks": 1,
+            "inFlight": 0
+          }
+        },
+        {
+          "second": 240,
+          "resources": {
+            "chunks": 124,
+            "tiles": 42,
+            "geometries": 142,
+            "textures": 0,
+            "audioNodes": 11,
+            "workers": 1,
+            "tracks": 1,
+            "inFlight": 0
+          }
+        },
+        {
+          "second": 300,
+          "resources": {
+            "chunks": 126,
+            "tiles": 42,
+            "geometries": 144,
+            "textures": 0,
+            "audioNodes": 11,
+            "workers": 1,
+            "tracks": 1,
+            "inFlight": 0
+          }
+        },
+        {
+          "second": 360,
+          "resources": {
+            "chunks": 131,
+            "tiles": 42,
+            "geometries": 149,
+            "textures": 0,
+            "audioNodes": 11,
+            "workers": 1,
+            "tracks": 1,
+            "inFlight": 1
+          }
+        },
+        {
+          "second": 420,
+          "resources": {
+            "chunks": 128,
+            "tiles": 44,
+            "geometries": 147,
+            "textures": 0,
+            "audioNodes": 11,
+            "workers": 1,
+            "tracks": 1,
+            "inFlight": 0
+          }
+        },
+        {
+          "second": 480,
+          "resources": {
+            "chunks": 126,
+            "tiles": 56,
+            "geometries": 148,
+            "textures": 0,
+            "audioNodes": 11,
+            "workers": 1,
+            "tracks": 1,
+            "inFlight": 0
+          }
+        },
+        {
+          "second": 540,
+          "resources": {
+            "chunks": 124,
+            "tiles": 56,
+            "geometries": 148,
+            "textures": 0,
+            "audioNodes": 11,
+            "workers": 1,
+            "tracks": 1,
+            "inFlight": 0
+          }
+        },
+        {
+          "second": 600,
+          "resources": {
+            "chunks": 131,
+            "tiles": 56,
+            "geometries": 137,
+            "textures": 0,
+            "audioNodes": 11,
+            "workers": 1,
+            "tracks": 1,
+            "inFlight": 0
+          }
+        },
+        {
+          "second": 660,
+          "resources": {
+            "chunks": 124,
+            "tiles": 58,
+            "geometries": 131,
+            "textures": 0,
+            "audioNodes": 11,
+            "workers": 1,
+            "tracks": 1,
+            "inFlight": 0
+          }
+        },
+        {
+          "second": 720,
+          "resources": {
+            "chunks": 126,
+            "tiles": 58,
+            "geometries": 122,
+            "textures": 0,
+            "audioNodes": 11,
+            "workers": 1,
+            "tracks": 1,
+            "inFlight": 0
+          }
+        },
+        {
+          "second": 780,
+          "resources": {
+            "chunks": 128,
+            "tiles": 58,
+            "geometries": 116,
+            "textures": 0,
+            "audioNodes": 11,
+            "workers": 1,
+            "tracks": 1,
+            "inFlight": 1
+          }
+        },
+        {
+          "second": 840,
+          "resources": {
+            "chunks": 119,
+            "tiles": 58,
+            "geometries": 158,
+            "textures": 0,
+            "audioNodes": 11,
+            "workers": 1,
+            "tracks": 1,
+            "inFlight": 0
+          }
+        },
+        {
+          "second": 900,
+          "resources": {
+            "chunks": 119,
+            "tiles": 58,
+            "geometries": 159,
+            "textures": 0,
+            "audioNodes": 11,
+            "workers": 1,
+            "tracks": 1,
+            "inFlight": 0
+          }
+        }
+      ]
+    }
+  },
+  "date": "2026-12-03T20:32:15.297Z",
+  "workload": "Real worker CPU inference on hand-free synthetic video. Test fixture substitutes two-hand detections AFTER each inference; real calibration, routing, physical ticks, clocks. No physical operator.",
+  "hardwareInventory": "CPU/RAM not collected; GPU as reported by the browser",
+  "browser": "159.0.8154.6",
+  "requests": [
+    {
+      "method": "GET",
+      "path": "/gestureflight/"
+    },
+    {
+      "method": "GET",
+      "path": "/gestureflight/assets/index-Dfep81un.js"
+    },
+    {
+      "method": "GET",
+      "path": "/gestureflight/assets/index-C2aBWDAT.css"
+    },
+    {
+      "method": "GET",
+      "path": "/gestureflight/gesture-assets/worker.js"
+    },
+    {
+      "method": "GET",
+      "path": "/gestureflight/gesture-assets/vision_bundle.mjs"
+    },
+    {
+      "method": "GET",
+      "path": "/gestureflight/gesture-assets/wasm/vision_wasm_internal.js"
+    },
+    {
+      "method": "GET",
+      "path": "/gestureflight/gesture-assets/wasm/vision_wasm_internal.wasm"
+    },
+    {
+      "method": "GET",
+      "path": "/gestureflight/gesture-assets/hand_landmarker.task"
+    }
+  ],
+  "errors": [],
+  "complete": true,
+  "status": "仿真运行中",
+  "notice": "",
+  "tracking": "双手控制中",
+  "lastEvent": "离地 · 17.7 s",
+  "videoBox": {
+    "x": 46.078125,
+    "y": 120,
+    "width": 160,
+    "height": 120,
+    "top": 120,
+    "right": 206.078125,
+    "bottom": 240,
+    "left": 46.078125
+  },
+  "visibility": "visible",
+  "wallElapsedS": 961.7665999999992,
+  "warmupPauses": [],
+  "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)",
+  "viewport": [
+    1280,
+    720
+  ],
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+  "quality": "Medium",
+  "seed": "47922",
+  "warmupAirborneS": 30,
+  "measuredS": 900.0128000000001,
+  "airborneRunningS": 899.9972999999999,
+  "frames": 54002,
+  "medianFps": 59.880239521125056,
+  "onePercentLowFps": 59.52380952364454,
+  "maxFrameMs": 16.800000000046566,
+  "framesAbove100ms": 0,
+  "tickDelta": 54000,
+  "droppedDebtMs": 0,
+  "peakChunks": 131,
+  "peakVertices": 77871,
+  "mapToggles": 4,
+  "minute": [
+    {
+      "seconds": 60,
+      "tick": 7307,
+      "chunks": 126,
+      "vertices": 76086,
+      "queued": 0,
+      "debtMs": 0,
+      "eastM": 3637.1,
+      "altitudeFt": 1304,
+      "status": "仿真运行中"
+    },
+    {
+      "seconds": 120,
+      "tick": 10907,
+      "chunks": 124,
+      "vertices": 75372,
+      "queued": 0,
+      "debtMs": 0,
+      "eastM": 5942.4,
+      "altitudeFt": 2010,
+      "status": "仿真运行中"
+    },
+    {
+      "seconds": 180,
+      "tick": 14507,
+      "chunks": 131,
+      "vertices": 77871,
+      "queued": 0,
+      "debtMs": 0,
+      "eastM": 8247.7,
+      "altitudeFt": 2717,
+      "status": "仿真运行中"
+    },
+    {
+      "seconds": 240,
+      "tick": 18107,
+      "chunks": 124,
+      "vertices": 75372,
+      "queued": 0,
+      "debtMs": 0,
+      "eastM": 10553,
+      "altitudeFt": 3423,
+      "status": "仿真运行中"
+    },
+    {
+      "seconds": 300,
+      "tick": 21707,
+      "chunks": 126,
+      "vertices": 76086,
+      "queued": 0,
+      "debtMs": 0,
+      "eastM": 12858.3,
+      "altitudeFt": 4130,
+      "status": "仿真运行中"
+    },
+    {
+      "seconds": 360,
+      "tick": 25306,
+      "chunks": 131,
+      "vertices": 77871,
+      "queued": 0,
+      "debtMs": 0,
+      "eastM": 15163,
+      "altitudeFt": 4836,
+      "status": "仿真运行中"
+    },
+    {
+      "seconds": 420,
+      "tick": 28907,
+      "chunks": 128,
+      "vertices": 76800,
+      "queued": 0,
+      "debtMs": 0,
+      "eastM": 17468.9,
+      "altitudeFt": 5543,
+      "status": "仿真运行中"
+    },
+    {
+      "seconds": 480,
+      "tick": 32507,
+      "chunks": 126,
+      "vertices": 76086,
+      "queued": 0,
+      "debtMs": 0,
+      "eastM": 19774.2,
+      "altitudeFt": 6249,
+      "status": "仿真运行中"
+    },
+    {
+      "seconds": 540,
+      "tick": 36107,
+      "chunks": 124,
+      "vertices": 75372,
+      "queued": 0,
+      "debtMs": 0,
+      "eastM": 22079.6,
+      "altitudeFt": 6956,
+      "status": "仿真运行中"
+    },
+    {
+      "seconds": 600,
+      "tick": 39707,
+      "chunks": 131,
+      "vertices": 77871,
+      "queued": 0,
+      "debtMs": 0,
+      "eastM": 24384.9,
+      "altitudeFt": 7662,
+      "status": "仿真运行中"
+    },
+    {
+      "seconds": 660,
+      "tick": 43307,
+      "chunks": 124,
+      "vertices": 75372,
+      "queued": 0,
+      "debtMs": 0,
+      "eastM": 26690.2,
+      "altitudeFt": 8369,
+      "status": "仿真运行中"
+    },
+    {
+      "seconds": 720,
+      "tick": 46907,
+      "chunks": 126,
+      "vertices": 76086,
+      "queued": 0,
+      "debtMs": 0,
+      "eastM": 28994.4,
+      "altitudeFt": 9075,
+      "status": "仿真运行中"
+    },
+    {
+      "seconds": 780,
+      "tick": 50506,
+      "chunks": 128,
+      "vertices": 76800,
+      "queued": 0,
+      "debtMs": 0,
+      "eastM": 31114.8,
+      "altitudeFt": 9778,
+      "status": "仿真运行中"
+    },
+    {
+      "seconds": 840,
+      "tick": 54107,
+      "chunks": 119,
+      "vertices": 73587,
+      "queued": 0,
+      "debtMs": 0,
+      "eastM": 30855.5,
+      "altitudeFt": 10054,
+      "status": "仿真运行中"
+    },
+    {
+      "seconds": 900,
+      "tick": 57707,
+      "chunks": 119,
+      "vertices": 73587,
+      "queued": 0,
+      "debtMs": 0,
+      "eastM": 30906.6,
+      "altitudeFt": 9502,
+      "status": "仿真运行中"
+    }
+  ]
+}

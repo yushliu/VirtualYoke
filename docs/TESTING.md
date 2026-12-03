@@ -1,6 +1,6 @@
 # Verification, Test Matrix and Final Demo
 
-**Status:** The [Phase 0](verification/2026-12-03-phase-0.md), [Phase 1](verification/2026-12-03-phase-1.md) and [Phase 2–3](verification/2026-12-03-phase-2-3.md) reports record local results. The [Phase 4 keyboard baseline report](verification/2026-12-03-phase-4.md) adds the instrument, live map, Web Audio and persistence results for T19–T27 and the F01–F19 evidence index. T23 listening and T40 human circuit await an operator. The [Phase 5 diagnostic report](verification/2026-12-03-phase-5.md) covers the automated portions of T28–T31 and T39 and the T42 scoring protocol. The project owner accepted Phase 5 on 2026-12-03. Physical-camera measurements are pending in the verification record. Phase 6 flight integration has yet to begin.
+**Status (2026-12-03):** Phase 5 has owner acceptance. Integrated flight supports exclusive AI directions, physical controls, tracking loss, explicit neutral reacquisition and the keyboard fallback. Production-subpath checks use a local model and synthetic video. See the [versioned Phase 6–8 evidence, all 42 test outcomes and 28 requirements](verification/2026-12-03-phase-6-8.md). The physical-camera measurements and human T40/T41 circuits still need operator evidence.
 
 ## 1. Test environment and reproducibility
 

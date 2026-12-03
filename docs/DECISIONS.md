@@ -40,6 +40,10 @@ E02, E03 and E09 use seed 47922, GF01-v1, the proposed three LOD budgets and a 1
 
 The project owner accepted the two-hand yoke feasibility stage and requested the implementation and verification records be pushed to GitHub. The 77 automated checks passed. The owner supplied no device-level measurements with the acceptance decision. The [Phase 5 report](verification/2026-12-03-phase-5.md) retains the recorded status of each physical-camera test.
 
+## Phase 6–8 local handoff · 2026-12-03
+
+The owner requested the integrated simulator and chose to receive the local build and verification report before supplying human flight records. D05–D07 now run through the production flight entry point. T40, T41 and the physical-camera portion of T42 retain their original criteria. The [acceptance report](verification/2026-12-03-phase-6-8.md) records the automated cases, build provenance, measured workloads and remaining operator sessions.
+
 ## Release blockers / open questions
 
 - Fore/aft hand motion depth proxy has not been validated on the user's webcam. If foreshortening, grip occlusion or scale variation makes pitch unreliable, discuss alternate mapping or sensor choice with the user before implementation changes.

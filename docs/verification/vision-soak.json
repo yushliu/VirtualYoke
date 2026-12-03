@@ -1,0 +1,543 @@
+{
+  "date": "2026-12-03T20:08:58.570Z",
+  "workload": "production static AI, real CPU inference, synthetic camera test pattern, calibration screen; zero valid hands",
+  "browser": "159.0.8154.6",
+  "elapsedS": 931.076,
+  "paths": [
+    "/gestureflight/",
+    "/gestureflight/assets/index-jTvayAh9.js",
+    "/gestureflight/assets/index-C2aBWDAT.css",
+    "/gestureflight/gesture-assets/worker.js",
+    "/gestureflight/gesture-assets/vision_bundle.mjs",
+    "/gestureflight/gesture-assets/wasm/vision_wasm_internal.js",
+    "/gestureflight/gesture-assets/wasm/vision_wasm_internal.wasm",
+    "/gestureflight/gesture-assets/hand_landmarker.task"
+  ],
+  "forbidden": [],
+  "errors": [],
+  "storage": {
+    "local": [
+      "gestureflight.settings.v1"
+    ],
+    "session": [],
+    "indexedDB": []
+  },
+  "snapshots": [
+    {
+      "name": "off 1",
+      "elapsedS": 7.036,
+      "workers": 0,
+      "tracks": 0,
+      "pending": 0,
+      "peakPending": 1,
+      "received": 144,
+      "microphoneRequests": 0
+    },
+    {
+      "name": "reset 1",
+      "elapsedS": 8.119,
+      "workers": 0,
+      "tracks": 0,
+      "pending": 0,
+      "peakPending": 1,
+      "received": 148,
+      "microphoneRequests": 0
+    },
+    {
+      "name": "off 2",
+      "elapsedS": 16.202,
+      "workers": 0,
+      "tracks": 0,
+      "pending": 0,
+      "peakPending": 1,
+      "received": 292,
+      "microphoneRequests": 0
+    },
+    {
+      "name": "reset 2",
+      "elapsedS": 17.285,
+      "workers": 0,
+      "tracks": 0,
+      "pending": 0,
+      "peakPending": 1,
+      "received": 296,
+      "microphoneRequests": 0
+    },
+    {
+      "name": "off 3",
+      "elapsedS": 25.368,
+      "workers": 0,
+      "tracks": 0,
+      "pending": 0,
+      "peakPending": 1,
+      "received": 440,
+      "microphoneRequests": 0
+    },
+    {
+      "name": "reset 3",
+      "elapsedS": 26.451,
+      "workers": 0,
+      "tracks": 0,
+      "pending": 0,
+      "peakPending": 1,
+      "received": 444,
+      "microphoneRequests": 0
+    },
+    {
+      "name": "off 4",
+      "elapsedS": 34.534,
+      "workers": 0,
+      "tracks": 0,
+      "pending": 0,
+      "peakPending": 1,
+      "received": 587,
+      "microphoneRequests": 0
+    },
+    {
+      "name": "off 5",
+      "elapsedS": 42.626,
+      "workers": 0,
+      "tracks": 0,
+      "pending": 0,
+      "peakPending": 1,
+      "received": 731,
+      "microphoneRequests": 0
+    },
+    {
+      "name": "tracking",
+      "elapsedS": 43.98,
+      "workers": 1,
+      "tracks": 1,
+      "pending": 0,
+      "peakPending": 1,
+      "received": 735,
+      "microphoneRequests": 0
+    },
+    {
+      "name": "tracking",
+      "elapsedS": 103.983,
+      "workers": 1,
+      "tracks": 1,
+      "pending": 0,
+      "peakPending": 1,
+      "received": 1925,
+      "microphoneRequests": 0
+    },
+    {
+      "name": "tracking",
+      "elapsedS": 163.991,
+      "workers": 1,
+      "tracks": 1,
+      "pending": 1,
+      "peakPending": 1,
+      "received": 3116,
+      "microphoneRequests": 0
+    },
+    {
+      "name": "tracking",
+      "elapsedS": 223.996,
+      "workers": 1,
+      "tracks": 1,
+      "pending": 1,
+      "peakPending": 1,
+      "received": 4301,
+      "microphoneRequests": 0
+    },
+    {
+      "name": "tracking",
+      "elapsedS": 284,
+      "workers": 1,
+      "tracks": 1,
+      "pending": 1,
+      "peakPending": 1,
+      "received": 5491,
+      "microphoneRequests": 0
+    },
+    {
+      "name": "tracking",
+      "elapsedS": 344.004,
+      "workers": 1,
+      "tracks": 1,
+      "pending": 1,
+      "peakPending": 1,
+      "received": 6678,
+      "microphoneRequests": 0
+    },
+    {
+      "name": "tracking",
+      "elapsedS": 404.008,
+      "workers": 1,
+      "tracks": 1,
+      "pending": 1,
+      "peakPending": 1,
+      "received": 7874,
+      "microphoneRequests": 0
+    },
+    {
+      "name": "tracking",
+      "elapsedS": 464.011,
+      "workers": 1,
+      "tracks": 1,
+      "pending": 1,
+      "peakPending": 1,
+      "received": 9064,
+      "microphoneRequests": 0
+    },
+    {
+      "name": "tracking",
+      "elapsedS": 524.018,
+      "workers": 1,
+      "tracks": 1,
+      "pending": 1,
+      "peakPending": 1,
+      "received": 10200,
+      "microphoneRequests": 0
+    },
+    {
+      "name": "tracking",
+      "elapsedS": 584.035,
+      "workers": 1,
+      "tracks": 1,
+      "pending": 0,
+      "peakPending": 1,
+      "received": 11288,
+      "microphoneRequests": 0
+    },
+    {
+      "name": "tracking",
+      "elapsedS": 644.038,
+      "workers": 1,
+      "tracks": 1,
+      "pending": 0,
+      "peakPending": 1,
+      "received": 12477,
+      "microphoneRequests": 0
+    },
+    {
+      "name": "tracking",
+      "elapsedS": 704.055,
+      "workers": 1,
+      "tracks": 1,
+      "pending": 1,
+      "peakPending": 1,
+      "received": 13669,
+      "microphoneRequests": 0
+    },
+    {
+      "name": "tracking",
+      "elapsedS": 764.06,
+      "workers": 1,
+      "tracks": 1,
+      "pending": 0,
+      "peakPending": 1,
+      "received": 14853,
+      "microphoneRequests": 0
+    },
+    {
+      "name": "tracking",
+      "elapsedS": 824.064,
+      "workers": 1,
+      "tracks": 1,
+      "pending": 1,
+      "peakPending": 1,
+      "received": 16036,
+      "microphoneRequests": 0
+    },
+    {
+      "name": "tracking",
+      "elapsedS": 884.073,
+      "workers": 1,
+      "tracks": 1,
+      "pending": 1,
+      "peakPending": 1,
+      "received": 17231,
+      "microphoneRequests": 0
+    },
+    {
+      "name": "final off",
+      "elapsedS": 931.068,
+      "workers": 0,
+      "tracks": 0,
+      "pending": 0,
+      "peakPending": 1,
+      "received": 18168,
+      "microphoneRequests": 0
+    }
+  ],
+  "measurement": {
+    "version": "0.1.0",
+    "date": "2026-12-03T20:08:57.525Z",
+    "seed": 47922,
+    "quality": "Medium",
+    "viewport": [
+      1280,
+      720
+    ],
+    "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "camera": {
+      "width": 640,
+      "height": 480,
+      "frameRate": 20,
+      "delegate": "CPU",
+      "worker": true
+    },
+    "modeChanges": 13,
+    "resets": 3,
+    "warmupS": 30,
+    "wallMeasuredS": 900.008,
+    "activeSimS": 0,
+    "airborneS": 0,
+    "aiFlightS": 0,
+    "trackingS": 0,
+    "frames": 0,
+    "medianFps": null,
+    "onePercentLowFps": null,
+    "maxFrameMs": 0,
+    "framesAbove100ms": 0,
+    "physicsTicks": 0,
+    "simulatedS": 0,
+    "droppedDebtMs": 0,
+    "valid": 0,
+    "invalid": 17649,
+    "dropped": 304,
+    "stale": 0,
+    "freshHzMedian": 0,
+    "acquisitionToPhysicsMs": {
+      "count": 0,
+      "p50": null,
+      "p95": null
+    },
+    "resources": {
+      "peak": {
+        "chunks": 131,
+        "tiles": 6,
+        "geometries": 103,
+        "textures": 0,
+        "audioNodes": 0,
+        "workers": 1,
+        "tracks": 1,
+        "inFlight": 1
+      },
+      "last": {
+        "chunks": 131,
+        "tiles": 6,
+        "geometries": 103,
+        "textures": 0,
+        "audioNodes": 0,
+        "workers": 1,
+        "tracks": 1,
+        "inFlight": 1
+      },
+      "minutes": [
+        {
+          "second": 0,
+          "resources": {
+            "chunks": 131,
+            "tiles": 6,
+            "geometries": 103,
+            "textures": 0,
+            "audioNodes": 0,
+            "workers": 1,
+            "tracks": 1,
+            "inFlight": 1
+          }
+        },
+        {
+          "second": 60,
+          "resources": {
+            "chunks": 131,
+            "tiles": 6,
+            "geometries": 103,
+            "textures": 0,
+            "audioNodes": 0,
+            "workers": 1,
+            "tracks": 1,
+            "inFlight": 1
+          }
+        },
+        {
+          "second": 120,
+          "resources": {
+            "chunks": 131,
+            "tiles": 6,
+            "geometries": 103,
+            "textures": 0,
+            "audioNodes": 0,
+            "workers": 1,
+            "tracks": 1,
+            "inFlight": 1
+          }
+        },
+        {
+          "second": 180,
+          "resources": {
+            "chunks": 131,
+            "tiles": 6,
+            "geometries": 103,
+            "textures": 0,
+            "audioNodes": 0,
+            "workers": 1,
+            "tracks": 1,
+            "inFlight": 1
+          }
+        },
+        {
+          "second": 240,
+          "resources": {
+            "chunks": 131,
+            "tiles": 6,
+            "geometries": 103,
+            "textures": 0,
+            "audioNodes": 0,
+            "workers": 1,
+            "tracks": 1,
+            "inFlight": 1
+          }
+        },
+        {
+          "second": 300,
+          "resources": {
+            "chunks": 131,
+            "tiles": 6,
+            "geometries": 103,
+            "textures": 0,
+            "audioNodes": 0,
+            "workers": 1,
+            "tracks": 1,
+            "inFlight": 1
+          }
+        },
+        {
+          "second": 360,
+          "resources": {
+            "chunks": 131,
+            "tiles": 6,
+            "geometries": 103,
+            "textures": 0,
+            "audioNodes": 0,
+            "workers": 1,
+            "tracks": 1,
+            "inFlight": 1
+          }
+        },
+        {
+          "second": 420,
+          "resources": {
+            "chunks": 131,
+            "tiles": 6,
+            "geometries": 103,
+            "textures": 0,
+            "audioNodes": 0,
+            "workers": 1,
+            "tracks": 1,
+            "inFlight": 1
+          }
+        },
+        {
+          "second": 480,
+          "resources": {
+            "chunks": 131,
+            "tiles": 6,
+            "geometries": 103,
+            "textures": 0,
+            "audioNodes": 0,
+            "workers": 1,
+            "tracks": 1,
+            "inFlight": 1
+          }
+        },
+        {
+          "second": 540,
+          "resources": {
+            "chunks": 131,
+            "tiles": 6,
+            "geometries": 103,
+            "textures": 0,
+            "audioNodes": 0,
+            "workers": 1,
+            "tracks": 1,
+            "inFlight": 1
+          }
+        },
+        {
+          "second": 600,
+          "resources": {
+            "chunks": 131,
+            "tiles": 6,
+            "geometries": 103,
+            "textures": 0,
+            "audioNodes": 0,
+            "workers": 1,
+            "tracks": 1,
+            "inFlight": 1
+          }
+        },
+        {
+          "second": 660,
+          "resources": {
+            "chunks": 131,
+            "tiles": 6,
+            "geometries": 103,
+            "textures": 0,
+            "audioNodes": 0,
+            "workers": 1,
+            "tracks": 1,
+            "inFlight": 1
+          }
+        },
+        {
+          "second": 720,
+          "resources": {
+            "chunks": 131,
+            "tiles": 6,
+            "geometries": 103,
+            "textures": 0,
+            "audioNodes": 0,
+            "workers": 1,
+            "tracks": 1,
+            "inFlight": 1
+          }
+        },
+        {
+          "second": 780,
+          "resources": {
+            "chunks": 131,
+            "tiles": 6,
+            "geometries": 103,
+            "textures": 0,
+            "audioNodes": 0,
+            "workers": 1,
+            "tracks": 1,
+            "inFlight": 1
+          }
+        },
+        {
+          "second": 840,
+          "resources": {
+            "chunks": 131,
+            "tiles": 6,
+            "geometries": 103,
+            "textures": 0,
+            "audioNodes": 0,
+            "workers": 1,
+            "tracks": 1,
+            "inFlight": 1
+          }
+        },
+        {
+          "second": 900,
+          "resources": {
+            "chunks": 131,
+            "tiles": 6,
+            "geometries": 103,
+            "textures": 0,
+            "audioNodes": 0,
+            "workers": 1,
+            "tracks": 1,
+            "inFlight": 1
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,190 @@
+{
+  "onBoard": null,
+  "startedBuild": "index-CNBbvTe0",
+  "date": "2026-12-03T20:15:05.003Z",
+  "workload": "Real worker CPU inference on hand-free synthetic video. Test fixture substitutes two-hand detections AFTER each inference; real calibration, routing, physical ticks, clocks. No physical operator.",
+  "hardwareInventory": "CPU/RAM not collected; GPU as reported by the browser",
+  "browser": "159.0.8154.6",
+  "requests": [
+    {
+      "method": "GET",
+      "path": "/gestureflight/"
+    },
+    {
+      "method": "GET",
+      "path": "/gestureflight/assets/index-CNBbvTe0.js"
+    },
+    {
+      "method": "GET",
+      "path": "/gestureflight/assets/index-C2aBWDAT.css"
+    },
+    {
+      "method": "GET",
+      "path": "/gestureflight/gesture-assets/worker.js"
+    },
+    {
+      "method": "GET",
+      "path": "/gestureflight/gesture-assets/vision_bundle.mjs"
+    },
+    {
+      "method": "GET",
+      "path": "/gestureflight/gesture-assets/wasm/vision_wasm_internal.js"
+    },
+    {
+      "method": "GET",
+      "path": "/gestureflight/gesture-assets/wasm/vision_wasm_internal.wasm"
+    },
+    {
+      "method": "GET",
+      "path": "/gestureflight/gesture-assets/hand_landmarker.task"
+    }
+  ],
+  "errors": [],
+  "complete": false,
+  "status": "已暂停",
+  "notice": "追踪丢失，回中稳定后手动继续",
+  "tracking": "追踪丢失，回中稳定后手动继续",
+  "lastEvent": "离地 · 17.8 s",
+  "videoBox": {
+    "x": 46.078125,
+    "y": -70,
+    "width": 160,
+    "height": 120,
+    "top": -70,
+    "right": 206.078125,
+    "bottom": 50,
+    "left": 46.078125
+  },
+  "visibility": "visible",
+  "wallElapsedS": 18.937800000000745,
+  "warmupPauses": [
+    {
+      "wall": 25648.5,
+      "waitMs": 416.59999999999854,
+      "reason": "追踪丢失，回中稳定后手动继续"
+    }
+  ],
+  "lastTimings": [
+    {
+      "seq": 687,
+      "acquired": 38831.3,
+      "returned": 38867.699999999255
+    },
+    {
+      "seq": 688,
+      "acquired": 38881.3,
+      "returned": 38916.900000002235
+    },
+    {
+      "seq": 689,
+      "acquired": 38931.3,
+      "returned": 38964.5
+    },
+    {
+      "seq": 690,
+      "acquired": 38981.3,
+      "returned": 39014.300000000745
+    },
+    {
+      "seq": 691,
+      "acquired": 39031.3,
+      "returned": 39066.699999999255
+    },
+    {
+      "seq": 692,
+      "acquired": 39081.3,
+      "returned": 39117.199999999255
+    },
+    {
+      "seq": 693,
+      "acquired": 39131.3,
+      "returned": 39169.800000000745
+    },
+    {
+      "seq": 694,
+      "acquired": 39181.3,
+      "returned": 39224.800000000745
+    },
+    {
+      "seq": 695,
+      "acquired": 39231.3,
+      "returned": 39272.60000000149
+    },
+    {
+      "seq": 696,
+      "acquired": 39281.3,
+      "returned": 39317.300000000745
+    },
+    {
+      "seq": 697,
+      "acquired": 39331.2,
+      "returned": 39377.199999999255
+    },
+    {
+      "seq": 698,
+      "acquired": 39398,
+      "returned": 39444.800000000745
+    },
+    {
+      "seq": 699,
+      "acquired": 39481.3,
+      "returned": 39523.400000002235
+    },
+    {
+      "seq": 700,
+      "acquired": 39531.3,
+      "returned": 39571.60000000149
+    },
+    {
+      "seq": 701,
+      "acquired": 39581.3,
+      "returned": 39622.199999999255
+    },
+    {
+      "seq": 702,
+      "acquired": 39631.3,
+      "returned": 39674.199999999255
+    },
+    {
+      "seq": 703,
+      "acquired": 39681.3,
+      "returned": 39722.5
+    },
+    {
+      "seq": 704,
+      "acquired": 39731.2,
+      "returned": 39772.300000000745
+    },
+    {
+      "seq": 705,
+      "acquired": 39781.3,
+      "returned": 39821.10000000149
+    },
+    {
+      "seq": 706,
+      "acquired": 39831.3,
+      "returned": 39874.699999999255
+    }
+  ],
+  "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)",
+  "viewport": [
+    1280,
+    720
+  ],
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+  "quality": "Medium",
+  "seed": "47922",
+  "warmupAirborneS": 0,
+  "measuredS": 0,
+  "airborneRunningS": 0,
+  "frames": 0,
+  "medianFps": null,
+  "onePercentLowFps": null,
+  "framesAbove100ms": 0,
+  "tickDelta": 1109,
+  "droppedDebtMs": 0,
+  "peakChunks": 0,
+  "peakVertices": 0,
+  "mapToggles": 0,
+  "minute": []
+}
