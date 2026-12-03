@@ -1,6 +1,6 @@
 # Verification, Test Matrix and Final Demo
 
-**Status:** planned tests only. None have been executed against a working simulator in this package. Each test must have an evidence link and actual result before being marked pass. Use unit/integration tests in Vitest, headless deterministic simulation, Playwright browser automation and actual webcam/human testing; browser automation alone cannot prove usability.
+**Status:** [Phase 0 tooling](verification/2026-12-03-phase-0.md) and [Phase 1 results](verification/2026-12-03-phase-1.md) are verified locally. The latter records T08 and the completed subcases of T01, T07, T26 and T37. Later flight, camera and human acceptance cases are pending. Each test must have an evidence link and actual result before being marked pass.
 
 ## 1. Test environment and reproducibility
 
