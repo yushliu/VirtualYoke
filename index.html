@@ -1,32 +1,129 @@
 <!doctype html>
 <html lang="zh-CN">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#101e26">
-  <title>GestureFlight · 仿真工作台</title>
-</head>
-<body>
-  <main>
-    <header><h1>GestureFlight</h1><span>仿真工作台</span></header>
-    <section class="viewport" aria-label="三维坐标场景">
-      <canvas id="scene" aria-label="世界坐标参考网格"></canvas>
-      <div class="viewport-caption"><b>世界坐标</b><span>+X 东　+Y 上　−Z 北</span></div>
-    </section>
-    <footer>
-      <dl>
-        <div><dt>物理步数</dt><dd id="tick">0</dd></div>
-        <div><dt>仿真时间</dt><dd><span id="sim-time">0.00</span> <small>s</small></dd></div>
-        <div><dt>固定步频</dt><dd><span id="frequency">—</span> <small>Hz</small></dd></div>
-        <div><dt>丢弃时间</dt><dd><span id="debt">0</span> <small>ms</small></dd></div>
-      </dl>
-      <div class="actions">
-        <button id="toggle" disabled>开始仿真</button>
-        <button id="reset" disabled>重置</button>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#122325" />
+    <title>GestureFlight · 键盘飞行</title>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div class="identity">
+          <span class="wing" aria-hidden="true">✦</span>
+          <h1>GestureFlight</h1>
+        </div>
+        <div class="field"><b>GF01</b><span>跑道 09 / 27</span></div>
+      </header>
+      <section class="viewport" aria-label="飞行场景">
+        <canvas id="scene" tabindex="0" aria-label="飞行视野，拖动鼠标环视"></canvas>
+        <div class="viewbar">
+          <div class="switch" role="group" aria-label="飞行视角">
+            <button id="cockpit" aria-pressed="true">驾驶舱 <kbd>1</kbd></button
+            ><button id="chase" aria-pressed="false">追尾 <kbd>2</kbd></button>
+          </div>
+          <label class="quality"
+            >地形
+            <select id="quality" aria-label="地形精细度">
+              <option value="Low">低</option>
+              <option selected value="Medium">中</option>
+              <option value="High">高</option>
+            </select></label
+          >
+        </div>
+        <div class="hud">
+          <div><span>空速</span><b id="speed">0</b><small>kt</small></div>
+          <div><span>海拔</span><b id="altitude">168</b><small>ft</small></div>
+          <div><span>航向</span><b id="heading">090</b><small>°</small></div>
+        </div>
+      </section>
+      <section class="console" aria-label="飞行控制">
+        <div class="operations">
+          <p role="status" id="status">正在初始化场景</p>
+          <div class="actions">
+            <button id="toggle" disabled>开始仿真</button><button id="reset" disabled>重置</button>
+          </div>
+        </div>
+        <div class="engine">
+          <span>发动机</span><button id="engine" disabled>点火 <kbd>G</kbd></button
+          ><strong id="rpm">已关闭</strong>
+        </div>
+        <div class="power">
+          <label for="throttle">油门 <span id="power">0%</span></label>
+          <div>
+            <button id="less" aria-label="减小油门">−</button
+            ><input id="throttle" type="range" min="0" max="100" value="0" /><button
+              id="more"
+              aria-label="增加油门"
+            >
+              +
+            </button>
+          </div>
+        </div>
+        <div class="wheel-control">
+          <span>轮刹</span><button id="brake" aria-pressed="false">按住刹车 <kbd>B</kbd></button>
+        </div>
+      </section>
+      <div class="flightline">
+        <b id="contact">停稳</b><span id="event">GF01 · 09</span><strong id="warning"></strong>
       </div>
-      <p role="status" id="status">正在初始化场景</p>
-    </footer>
-  </main>
-  <script type="module" src="./src/main.ts"></script>
-</body>
+      <footer>
+        <details open>
+          <summary>键盘操作</summary>
+          <div class="keys">
+            <span><kbd>W</kbd> / <kbd>S</kbd> 压头 / 抬头</span><span><kbd>A</kbd> / <kbd>D</kbd> 滚转</span
+            ><span><kbd>Q</kbd> / <kbd>E</kbd> 偏航、地面转向</span
+            ><span><kbd>R</kbd> / <kbd>F</kbd> 加 / 减油门</span
+            ><span><kbd>P</kbd> / <kbd>Esc</kbd> 暂停、继续</span><span>拖动视野环视，松开后回正</span>
+          </div>
+        </details>
+        <details id="diagnostics">
+          <summary>仿真读数</summary>
+          <dl>
+            <div>
+              <dt>物理步</dt>
+              <dd id="tick">0</dd>
+            </div>
+            <div>
+              <dt>时间 / s</dt>
+              <dd id="sim-time">0</dd>
+            </div>
+            <div>
+              <dt>步频 / Hz</dt>
+              <dd>60</dd>
+            </div>
+            <div>
+              <dt>丢弃 / ms</dt>
+              <dd id="debt">0</dd>
+            </div>
+            <div>
+              <dt>东 / m</dt>
+              <dd id="east">—</dd>
+            </div>
+            <div>
+              <dt>南 / m</dt>
+              <dd id="south">—</dd>
+            </div>
+            <div>
+              <dt>俯仰 / °</dt>
+              <dd id="pitch">0</dd>
+            </div>
+            <div>
+              <dt>滚转 / °</dt>
+              <dd id="bank">0</dd>
+            </div>
+            <div>
+              <dt>升降 / m/s</dt>
+              <dd id="vertical">0</dd>
+            </div>
+            <div>
+              <dt>地形块 / 顶点 / 待加载</dt>
+              <dd id="chunks">—</dd>
+            </div>
+          </dl>
+        </details>
+      </footer>
+    </main>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
 </html>
