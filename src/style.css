@@ -506,8 +506,73 @@ dialog label {
 }
 .control-mode { display:flex; align-items:center; flex-wrap:wrap; gap:8px 14px; margin:6px 0 10px; }
 #mode-hint, #perf-status { font-size: .85rem; }
-#yoke-panel { display:flex; align-items:center; gap:14px; flex-basis:100%; }
-#yoke-panel[hidden] { display:none; }
+#yoke-panel { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 16px; flex-basis: 100%; }
+#yoke-panel .setup-only { display: none; }
+/* Keep the live video attached for hand tracking on the start page. */
+main:not(.in-yoke-setup):not(.flight-started) #yoke-panel .setup-columns {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; opacity: 0; pointer-events: none;
+}
+#yoke-panel .yoke-feedback p { margin: 0; }
+.yoke-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+#yoke-enable {
+  background: #e2c48d; color: #152326; border-color: #d8bd8b; font-weight: 650;
+}
+main.in-yoke-setup { max-width: none; padding: 0; }
+.in-yoke-setup > :not(.control-mode),
+.in-yoke-setup .control-mode > :not(#yoke-panel) { display: none; }
+.in-yoke-setup .control-mode {
+  margin: 0; display: block; min-height: 100vh; min-height: 100svh;
+  background: radial-gradient(ellipse at 85% 0%, #243e40 0%, transparent 50%), #101d20;
+}
+.in-yoke-setup #yoke-panel {
+  width: min(100%, 1160px); margin: auto; padding: 0 clamp(18px, 4vw, 60px) 24px;
+  display: grid; grid-template-columns: 1fr auto; gap: 16px 24px;
+}
+.in-yoke-setup #yoke-panel .setup-only { display: block; }
+.in-yoke-setup #yoke-panel .setup-top {
+  display: flex; align-items: center; justify-content: space-between;
+  grid-column: 1 / -1; min-height: 60px; border-bottom: 1px solid #46605f;
+  font-size: 13px; color: #bfd1cb;
+}
+.setup-brand { font: italic 700 24px Georgia, serif; color: #f2d5a4; }
+.setup-heading { grid-column: 1 / -1; }
+#guide-number { color: #edcd94; font: 600 13px/1.4 ui-monospace, monospace; }
+#guide-title { font-size: clamp(24px, 3vw, 38px); line-height: 1.2; margin: 5px 0 6px; }
+#guide-title:focus { outline: none; }
+#guide-instruction { margin: 0; color: #c9d8d4; }
+.in-yoke-setup .setup-columns { grid-column: 1 / -1; display: grid; grid-template-columns: 1.4fr 1fr; gap: 16px; }
+.in-yoke-setup .setup-camera, .in-yoke-setup .setup-demo {
+  min-width: 0; overflow: hidden; background: #16282b; border: 1px solid #48615f; border-radius: 10px;
+}
+.in-yoke-setup #yoke-panel .setup-card-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 10px 16px;
+  border-bottom: 1px solid #405553; color: #b2c7c0; font-size: 12px;
+}
+.setup-card-head h3 { margin: 0; font-size: 15px; font-weight: 650; color: #f1efe6; }
+.in-yoke-setup .yoke-preview, #guide-motion {
+  display: block; width: 100%; height: clamp(185px, 41vh, 420px); border-radius: 0;
+}
+.in-yoke-setup .yoke-preview { background: #0c1518; aspect-ratio: auto; }
+#guide-motion { background: #1c3033; }
+.in-yoke-setup .yoke-feedback { grid-column: 1 / -1; display: flex; gap: 10px; align-items: baseline; }
+.in-yoke-setup #yoke-stage { flex-shrink: 0; color: #98e4ca; }
+.in-yoke-setup #yoke-panel .setup-steps {
+  display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; padding: 0; margin: 0;
+  list-style: none; align-self: center;
+}
+.setup-steps li { border-top: 3px solid #354c4c; padding-top: 5px; font-size: 12px; color: #9caeab; }
+.setup-steps li.done { border-color: #83cbb8; color: #c0d9d0; }
+.setup-steps li[aria-current] { border-color: #ecc789; color: #f2d5a4; font-weight: 700; }
+.in-yoke-setup .yoke-buttons { align-items: center; justify-content: flex-end; }
+#yoke-capture { border-color: #dabc86; color: #f2d5a4; }
+@media (max-width: 640px) {
+  .in-yoke-setup #yoke-panel { gap: 14px; }
+  .in-yoke-setup .setup-columns { grid-template-columns: 1.05fr 1fr; gap: 8px; }
+  .in-yoke-setup #yoke-panel .setup-card-head { flex-wrap: wrap; padding: 8px; }
+  .in-yoke-setup .yoke-preview, #guide-motion { height: clamp(148px, 38vw, 210px); }
+  .in-yoke-setup .yoke-feedback { flex-wrap: wrap; gap: 3px 8px; }
+  .in-yoke-setup .setup-steps, .in-yoke-setup .yoke-buttons { grid-column: 1 / -1; }
+}
 .yoke-preview { position:relative; width:clamp(95px,14vw,160px); aspect-ratio:4/3; background:#162526; border-radius:6px; overflow:hidden; }
 .yoke-preview video, .yoke-preview canvas { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; transform:scaleX(-1); }
 .yoke-preview::after { content:""; position:absolute; inset:12% 8%; border:1px dashed #d7e6d28c; pointer-events:none; }

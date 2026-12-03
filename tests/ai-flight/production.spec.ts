@@ -35,10 +35,17 @@ test('T32–T36 production calibration, exclusive controls, bounded adjustment, 
   await installSyntheticHands(page);
   await page.goto('./');
   await page.locator('#yoke-enable').click();
-  const capture = page.locator('#yoke-capture');
-  await expect(capture).toBeEnabled();
-  await capture.click();
-  await page.clock.runFor(2250);
+  const panel = page.locator('#yoke-panel');
+  await expect(panel).toHaveAttribute('data-step', 'identify');
+  await expect(page.locator('#scene')).toBeHidden();
+  await expect(page.locator('#settings')).toBeHidden();
+  await expect(page.locator('#guide-motion')).toBeVisible();
+  const cameraBox = (await page.locator('.yoke-preview').boundingBox())!;
+  const motionBox = (await page.locator('#guide-motion').boundingBox())!;
+  expect(motionBox.x).toBeGreaterThanOrEqual(cameraBox.x + cameraBox.width);
+  await expect(page.locator('#yoke-stage')).toHaveText('正在识别');
+  await page.clock.runFor(900);
+  await expect(panel).toHaveAttribute('data-step', 'neutral');
   const pose = (s: number, a: number, one = false) =>
     page.evaluate(([s, a, one]) => Reflect.get(window, 'setPose')(s, a, one), [s, a, one]);
   for (const [scale, angle, ms] of [
@@ -49,15 +56,19 @@ test('T32–T36 production calibration, exclusive controls, bounded adjustment, 
     [1, -0.5, 3300],
   ] as const) {
     await pose(scale, angle);
-    await capture.click();
     await page.clock.runFor(ms);
     if (scale === 0.99) {
       await expect(page.locator('#yoke-message')).toContainText('目标 4%');
       await pose(0.95, 0.16);
       await page.clock.runFor(1400);
-      await expect(capture).toContainText('前推');
+      await expect(panel).toHaveAttribute('data-step', 'push');
+      await expect(page.locator('#guide-view')).toHaveText('侧面');
     }
   }
+  await expect(page.locator('#scene')).toBeVisible();
+  await expect(panel).not.toHaveAttribute('data-step');
+  await expect(page.locator('#guide-motion')).toBeHidden();
+  await expect(page.locator('#notice')).toContainText('双手设定完成');
   await expect(page.locator('#toggle')).toBeDisabled();
   await pose(1, 0);
   await page.clock.runFor(450);
@@ -115,6 +126,74 @@ test('T32–T36 production calibration, exclusive controls, bounded adjustment, 
   await expect(page.locator('#status')).toHaveText('已暂停');
   await expect(page.locator('#power')).toHaveText(power!);
 });
+test('full-page guide animates, retries a timed-out step, and can be cancelled on a narrow screen', async ({ page, context }, info) => {
+  await context.grantPermissions(['camera']);
+  await page.clock.install();
+  await installSyntheticHands(page);
+  await page.goto('./');
+  await page.getByRole('button', { name: '双手设定 · 启用摄像头' }).click();
+  const panel = page.locator('#yoke-panel'), motion = page.locator('#guide-motion');
+  await expect(page.locator('#yoke-stage')).toHaveText('正在识别');
+  await page.clock.runFor(1000);
+  await page.evaluate(() => Reflect.get(window, 'setPose')(1, 0, false));
+  await page.clock.runFor(4100);
+  await expect(panel).toHaveAttribute('data-step', 'pull');
+  await expect(page.locator('#guide-title')).toHaveText('双手向胸前收');
+  const image = () => motion.evaluate((c: HTMLCanvasElement) => c.toDataURL());
+  const before = await image();
+  await page.clock.runFor(900);
+  expect(await image()).not.toBe(before);
+  await page.screenshot({ path: info.outputPath('pull-guide.png') });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 390, height: 730 });
+  await page.clock.runFor(80);
+  const still = await image();
+  await page.clock.runFor(700);
+  expect(await image()).toBe(still);
+  const video = (await page.locator('.yoke-preview').boundingBox())!;
+  expect((await motion.boundingBox())!.x).toBeGreaterThanOrEqual(video.x + video.width);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await page.screenshot({ path: info.outputPath('mobile-guide.png') });
+  await page.clock.runFor(11000);
+  await expect(page.locator('#yoke-capture')).toHaveText('重试这一步');
+  await expect(page.locator('#yoke-capture')).toBeVisible();
+  await page.locator('#yoke-capture').click();
+  await page.evaluate(() => Reflect.get(window, 'setPose')(0.94, 0, false));
+  await page.clock.runFor(2500);
+  await expect(panel).toHaveAttribute('data-step', 'push');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#scene')).toBeVisible();
+  await expect(page.locator('#yoke-enable')).toBeFocused();
+  await expect(page.locator('video')).toHaveJSProperty('srcObject', null);
+  await expect(page.locator('#tick')).toHaveText('0');
+});
+
+test('real worker continues tracking on the start page after automatic setup', async ({ page, context }) => {
+  test.setTimeout(60000);
+  await context.grantPermissions(['camera']);
+  await installSyntheticHands(page, true);
+  await page.goto('./');
+  await page.locator('#yoke-enable').click();
+  for (const [step, scale, angle] of [
+    ['neutral', 1, 0], ['pull', 0.94, 0], ['push', 1.08, 0],
+    ['left', 1, 0.45], ['right', 1, -0.45],
+  ] as const) {
+    await expect(page.locator('#yoke-panel')).toHaveAttribute('data-step', step, { timeout: 15000 });
+    await page.evaluate(([s, a]) => Reflect.get(window, 'setPose')(s, a, false), [scale, angle]);
+  }
+  await expect(page.locator('#scene')).toBeVisible();
+  await page.evaluate(() => Reflect.get(window, 'setPose')(1, 0, false));
+  await expect(page.locator('#toggle')).toBeEnabled();
+  // Check fresh real inference replies across more than one camera watchdog interval.
+  const start = await page.evaluate(() => performance.now());
+  await page.waitForFunction((start) => Reflect.get(window, 'soakTiming').at(-1)?.returned > start + 5500, start);
+  await expect(page.locator('#yoke-stage')).toHaveText('双手设定完成');
+  await expect(page.locator('#tick')).toHaveText('0');
+  await page.locator('#toggle').click();
+  await expect(page.locator('#status')).toHaveText('仿真运行中');
+  await page.locator('#yoke-off').click();
+});
+
 test('T01/T28/T38/T39 local subpath real model with virtual camera, repeated release, no external traffic', async ({
   page,
   context,
@@ -147,12 +226,13 @@ test('T01/T28/T38/T39 local subpath real model with virtual camera, repeated rel
   expect([...paths].some((p) => p.includes('gesture-assets'))).toBe(false);
   for (let i = 0; i < 5; i++) {
     await page.locator('#yoke-enable').click();
-    await expect(page.locator('#yoke-capture')).toBeEnabled({ timeout: 20000 });
+    await expect(page.locator('#yoke-stage')).toHaveText('正在识别', { timeout: 20000 });
     const track = await page
       .locator('video')
       .evaluateHandle((v) => ((v as HTMLVideoElement).srcObject as MediaStream).getVideoTracks()[0]!);
     await expect.poll(() => track.evaluate((t) => t.readyState)).toBe('live');
-    if (i < 3) await page.locator('#reset').click();
+    // Exercise the flight-reset lifecycle while the full-page guide owns the visible UI.
+    if (i < 3) await page.locator('#reset').evaluate((node: HTMLButtonElement) => node.click());
     await page.locator('#yoke-off').click();
     await expect.poll(() => track.evaluate((t) => t.readyState)).toBe('ended');
     await track.dispose();

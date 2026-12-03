@@ -93,9 +93,9 @@ try {
     await page.waitForFunction((n) => window.visionCounts().received > n + 3, before, { timeout: 30000 });
   };
   await page.goto(url.href);
-  await startCamera();
   await page.locator('#performance summary').click();
   await page.locator('#perf-toggle').click();
+  await startCamera();
   const start = Date.now();
   const stopped = async (name) => {
     const sample = { name, elapsedS: (Date.now() - start) / 1000, ...(await counts()) };
@@ -109,7 +109,9 @@ try {
     await stopped('off ' + (i + 1));
     await startCamera();
     if (i < 3) {
-      await page.locator('#reset').click();
+      // The cockpit controls are hidden during setup. Exercise the same reset handler.
+      await page.locator('#reset').evaluate((button) => button.click());
+      await page.locator('#yoke-off').click();
       await stopped('reset ' + (i + 1));
       await startCamera();
     }

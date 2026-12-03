@@ -47,25 +47,14 @@ try {
   await page.goto(origin + '/gestureflight/');
   if (ai) {
     await page.locator('#yoke-enable').click();
-    const capture = page.locator('#yoke-capture');
-    await capture.click();
-    await page.waitForFunction(() =>
-      document.getElementById('yoke-capture').textContent.includes('水平中立'),
-    );
-    for (const [scale, angle, next] of [
-      [1, 0, '向身体后拉'],
-      [0.8, 0, '向摄像头前推'],
-      [1.23, 0, '向左转'],
-      [1, 0.5, '向右转'],
-      [1, -0.5, '校准完成'],
+    for (const [step, scale, angle] of [
+      ['neutral', 1, 0], ['pull', 0.8, 0], ['push', 1.23, 0],
+      ['left', 1, 0.5], ['right', 1, -0.5],
     ]) {
+      await page.locator('#yoke-panel[data-step="' + step + '"]').waitFor();
       await page.evaluate(([s, a]) => window.setPose(s, a, false), [scale, angle]);
-      await capture.click();
-      await page.waitForFunction(
-        (n) => document.getElementById('yoke-capture').textContent.includes(n),
-        next,
-      );
     }
+    await page.locator('#scene').waitFor();
     await page.evaluate(() => window.setPose(1, 0, false));
   }
   await page.locator('#toggle').click();

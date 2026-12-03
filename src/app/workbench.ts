@@ -18,6 +18,7 @@ export function mountWorkbench(): () => void {
   const canvas = el<HTMLCanvasElement>('scene'),
     toggle = el<HTMLButtonElement>('toggle'),
     reset = el<HTMLButtonElement>('reset');
+  const home = canvas.closest('main')!;
   const engine = el<HTMLButtonElement>('engine'),
     brake = el<HTMLButtonElement>('brake'),
     slider = el<HTMLInputElement>('throttle');
@@ -96,6 +97,10 @@ export function mountWorkbench(): () => void {
       meter?.sample(valid, t, engaged);
     },
     mark: log.mark,
+    complete() {
+      notice('双手设定完成，请回到中立位后开始或继续飞行。');
+      log.mark('双手校准完成');
+    },
   });
   function switchMode(ai: boolean) {
     directionDown.clear();
@@ -340,6 +345,7 @@ export function mountWorkbench(): () => void {
   }
   function refresh() {
     const { state: s, readout: r } = session.current;
+    home.classList.toggle('flight-started', flightStarted);
     el('six-pack').hidden = scene.view === 'chase';
     if (scene.view === 'cockpit') panel(session.current);
     for (const [id, value] of [
@@ -441,9 +447,11 @@ export function mountWorkbench(): () => void {
       save();
       nextSave = session.current.state.tick + 600;
     }
-    map.draw(session.current, now, session.paused);
-    if (!session.hasReason('context'))
-      scene.draw(session.previous.state, session.current.state, session.alpha, now, yoke.selected);
+    if (!yoke.settingUp) {
+      map.draw(session.current, now, session.paused);
+      if (!session.hasReason('context'))
+        scene.draw(session.previous.state, session.current.state, session.alpha, now, yoke.selected);
+    }
     refresh();
     if (meter) {
       const stats = scene.stats(),
@@ -481,7 +489,7 @@ export function mountWorkbench(): () => void {
     if (
       !document.hidden &&
       !session.hasReason('context') &&
-      (meter || !session.paused || scene.stats().queued || scene.lookOffset > 0)
+      (meter || !session.paused || (!yoke.settingUp && (scene.stats().queued || scene.lookOffset > 0)))
     )
       wake();
   }
@@ -614,6 +622,13 @@ export function mountWorkbench(): () => void {
           (e.target.isContentEditable || e.target.matches('input,textarea,select')))
       )
         return;
+      if (yoke.settingUp) {
+        if (!e.repeat && (e.code === 'Escape' || e.code === 'KeyV')) {
+          e.preventDefault();
+          switchMode(false);
+        }
+        return;
+      }
       if (held.has(e.code)) {
         e.preventDefault();
         if (directions.has(e.code)) {
