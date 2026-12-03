@@ -1,13 +1,13 @@
 # GestureFlight — Technical Specification Package
 
 **Revision:** 1.0 · 2026-12-03  
-**Status:** playable keyboard trainer at GF01, through Phase 3. Phase evidence is recorded in [docs/verification](docs/verification/).
+**Status:** the Phase 4 keyboard simulator is playable. Automated checks pass. The human keyboard circuit and listening checks await an operator. [Phase 4 verification](docs/verification/2026-12-03-phase-4.md)
 
 **Target:** desktop browser, original Three.js implementation, local webcam inference.
 
 ## 本地运行
 
-点击「开始仿真」后，按 **G** 点火，按住 **R** 加油门。空速约 **55 kt** 时按 **S** 抬头，离地后用短按修正俯仰。初始位置是 GF01 跑道 09，航向 090°，冷机，默认中等地形精细度。每次重置使用相同的种子和起点。
+点击「开始仿真」后，按 **G** 点火，按住 **R** 加油门。空速约 **55 kt** 时按 **S** 抬头，离地后用短按修正俯仰。初始位置是 GF01 跑道 09，航向 090°，冷机，默认中等地形精细度。「重置」回到当前世界的起点。「设置 → 更换世界」经确认后使用新种子。
 
 | 操作 | 按键 |
 | --- | --- |
@@ -18,6 +18,8 @@
 | 地面刹车 | 按住 B |
 | 驾驶舱 / 追尾，环视 | 1 / 2，鼠标拖动 |
 | 暂停 / 继续 | P 或 Esc |
+| 展开 / 返回实时地图 | M。拖动平移、滚轮缩放，点「跟随」重新居中 |
+| 保存 / 读取 | 每 10 秒仿真时间自动存档。暂停后可手动保存。重新打开同一地址，点「读取存档」，松开方向键再继续 |
 
 在应用工程根目录执行下列命令。本次工作区已备好项目内的 Node、依赖和浏览器。重新下载的检出需先准备 Node 24、运行 `npm ci --cache .npm-cache`，再用 `npx playwright install chromium --no-shell` 安装测试浏览器。先设置下列缓存路径，使生成文件留在项目内。
 
@@ -30,7 +32,9 @@ mkdir -p "$TMPDIR"
 npm run dev -- --host 127.0.0.1
 ```
 
-实测起飞距离、绕场接地数据、自动化与人工项目状态见 [Phase 2–3 交接](docs/verification/2026-12-03-phase-2-3.md)。六大仪表、实时地图、音效、存档和真人键盘绕场由 Phase 4 接手。
+驾驶舱提供六大模拟仪表、3D 操纵盘和实际舵面百分比。追尾视角保留空速、高度、航向和物理控制。发动机、风、失速与地面滚动音随飞行状态变化，可在设置中调节音量。当前版本的键盘飞行可直接离线使用本机静态构建。
+
+真人绕场前，展开「试飞记录」并点击「开始记录本次飞行」。记录可在页面内选中复制，包含航迹采样、着陆接触点、姿态、速度与停稳时间。重载页面前请复制所需记录。真人复测步骤与验收条件见 [Phase 4 交接](docs/verification/2026-12-03-phase-4.md)。飞行模型的调校及无头绕场数据见 [Phase 2–3 交接](docs/verification/2026-12-03-phase-2-3.md)。
 
 ## 專案定位與閱讀方式
 
