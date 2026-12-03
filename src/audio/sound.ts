@@ -28,10 +28,12 @@ export function soundLevels(
 
 function createGraph(ctx: AudioContext) {
   const master = ctx.createGain();
+  const nodes: AudioNode[] = [master];
   master.gain.value = 0;
   master.connect(ctx.destination);
   function voice(source: AudioNode) {
     const gain = ctx.createGain();
+    nodes.push(gain);
     gain.gain.value = 0;
     source.connect(gain);
     gain.connect(master);
@@ -44,6 +46,7 @@ function createGraph(ctx: AudioContext) {
   alarm.frequency.value = 690;
   function filter(source: AudioNode, cutoff: number) {
     const f = ctx.createBiquadFilter();
+    nodes.push(f);
     f.type = 'lowpass';
     f.frequency.value = cutoff;
     source.connect(f);
@@ -63,10 +66,12 @@ function createGraph(ctx: AudioContext) {
     rumble: voice(filter(noise, 125)),
     buzzer: voice(alarm),
   };
+  nodes.push(motor,alarm,noise);
   motor.start();
   alarm.start();
   noise.start();
   return {
+    get nodeCount() { return nodes.length; },
     apply(levels: ReturnType<typeof soundLevels>, previous?: ReturnType<typeof soundLevels>) {
       for (const key of Object.keys(params) as (keyof typeof params)[])
         if (levels[key] !== previous?.[key]) params[key].setTargetAtTime(levels[key], ctx.currentTime, 0.025);
@@ -75,7 +80,8 @@ function createGraph(ctx: AudioContext) {
       motor.stop();
       alarm.stop();
       noise.stop();
-      master.disconnect();
+      for (const node of nodes) node.disconnect();
+      nodes.length = 0;
     },
   };
 }
@@ -84,6 +90,7 @@ export class FlightAudio {
   private graph?: ReturnType<typeof createGraph>;
   private last?: ReturnType<typeof soundLevels>;
   constructor(private readonly blocked: (blocked: boolean) => void) {}
+  get nodeCount() { return this.graph?.nodeCount ?? 0; }
   async enable() {
     try {
       if (!this.ctx) {

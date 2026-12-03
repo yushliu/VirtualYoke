@@ -296,6 +296,7 @@ export function mountMap(
   layout();
   return {
     draw,
+    get tileCount() { return tiles.size; },
     toggle,
     reset() {
       cx = settings.mapEast;

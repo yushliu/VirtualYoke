@@ -134,11 +134,11 @@ export function createScene(canvas: HTMLCanvasElement, seed: number) {
       setView('cockpit');
       previousSim = 0;
     },
-    draw(previous: AircraftState, current: AircraftState, alpha: number, now: number) {
+    draw(previous: AircraftState, current: AircraftState, alpha: number, now: number, ai = false) {
       const elapsed = Math.min(0.12, Math.max(0, (now - previousTime) / 1000));
       previousTime = now;
       const simTime = previous.simTimeS + (current.simTimeS - previous.simTimeS) * alpha;
-      plane.animate(current, Math.max(0, simTime - previousSim));
+      plane.animate(current, Math.max(0, simTime - previousSim), ai);
       previousSim = simTime;
       const aircraft = plane.root;
       aircraft.position.copy(previous.position).lerp(current.position, alpha);
@@ -183,7 +183,7 @@ export function createScene(canvas: HTMLCanvasElement, seed: number) {
       renderer.render(scene, camera);
     },
     stats() {
-      return { ...terrain.stats, gpu: renderer.info.memory.geometries };
+      return { ...terrain.stats, gpu: renderer.info.memory.geometries, textures: renderer.info.memory.textures };
     },
     get view() {
       return view;

@@ -1,4 +1,4 @@
-/* global self */
+/* global self, URL */
 // Served directly as a classic worker. The pinned WASM loader uses importScripts.
 let detector;
 let epoch;
@@ -6,10 +6,13 @@ self.onmessage = async ({ data }) => {
   try {
     if (data.kind === 'init') {
       epoch = data.epoch;
-      const { FilesetResolver, HandLandmarker } = await import('/gesture-assets/vision_bundle.mjs');
-      const files = await FilesetResolver.forVisionTasks('/gesture-assets/wasm');
+      const { FilesetResolver, HandLandmarker } = await import('./vision_bundle.mjs');
+      const files = await FilesetResolver.forVisionTasks(new URL('./wasm', self.location.href).href);
       detector = await HandLandmarker.createFromOptions(files, {
-        baseOptions: { modelAssetPath: '/gesture-assets/hand_landmarker.task', delegate: 'CPU' },
+        baseOptions: {
+          modelAssetPath: new URL('./hand_landmarker.task', self.location.href).href,
+          delegate: 'CPU',
+        },
         runningMode: 'VIDEO',
         numHands: 2,
         minHandDetectionConfidence: 0.6,

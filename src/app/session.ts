@@ -1,3 +1,4 @@
+import type { Direction } from '../core/controls';
 import { PhysicalInput } from '../input/controls';
 import { FlightSimulation, type AircraftState, type Pose } from '../simulation/flight';
 import type { WorldQuery } from '../world/query';
@@ -60,14 +61,14 @@ export class SimulationSession {
     this.previous = this.current;
   }
 
-  frame(nowMs: number): void {
+  frame(nowMs: number, aiDirection?: (snapshot: ReturnType<FlightSimulation['snapshot']>) => Direction): void {
     if (this.paused) return;
     try {
       const timing = this.clock.frame(nowMs, () => {
         if (this.paused) return;
         const before = this.current;
         const control = this.input.next(before.state.tick + 1, before.state.throttle);
-        const next = this.simulation.step(control);
+        const next = this.simulation.step(aiDirection ? { ...control, mode: 'ai', direction: aiDirection(before) } : control);
         this.previous = before;
         this.events.append(next.events);
         if (next.state.crashed) this.pause('crash');

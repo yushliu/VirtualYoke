@@ -3,7 +3,7 @@ import type { SimEvent, StepResult } from '../simulation/flight';
 import { GF01, runwayCoords } from '../world/terrain';
 
 // Operator-initiated notebook. A bounded, selectable text record stays in this tab.
-export function flightLog(signal: AbortSignal) {
+export function flightLog(signal: AbortSignal, buildFile:string) {
   const button = document.getElementById('record')!,
     field = document.getElementById('log-text') as HTMLTextAreaElement;
   let recording = false,
@@ -40,7 +40,7 @@ export function flightLog(signal: AbortSignal) {
         stopped = false;
         landed = false;
         field.hidden = false;
-        write(new Date().toISOString() + ' · ' + config + ' · 键盘 · ' + navigator.userAgent);
+        write(new Date().toISOString() + ' · ' + config + ' · ' + buildFile + ' · ' + navigator.userAgent);
         button.textContent = '结束记录';
       } else {
         mark('结束记录');
@@ -52,9 +52,9 @@ export function flightLog(signal: AbortSignal) {
   );
   return {
     mark,
-    update(s: StepResult, seed: number, quality: string) {
+    update(s: StepResult, seed: number, quality: string, ai: boolean) {
       current = s;
-      config = 'GF01 / 09 · seed ' + seed + ' · ' + quality;
+      config = 'GF01 / 09 · seed ' + seed + ' · ' + quality + (ai ? ' · 双手 AI' : ' · 键盘');
       if (!recording) return;
       const a = s.state,
         r = s.readout;

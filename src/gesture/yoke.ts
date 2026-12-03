@@ -151,6 +151,11 @@ export class YokeFilter {
   private lastValid = -Infinity;
   value: Axes = { roll: 0, pitch: 0 };
   state: 'ENGAGED' | 'REACQUIRE' | 'GRACE' = 'REACQUIRE';
+  resumeFrom(value: Axes, timestamp: number) {
+    this.value = { ...value };
+    this.last = this.lastValid = timestamp;
+    this.state = 'ENGAGED';
+  }
   update(input: Axes | null, t: number): Axes {
     if (!Number.isFinite(t) || t <= this.last) return this.value;
     const dt = (t - this.last) / 1000;

@@ -30,10 +30,20 @@ export class Camera {
     private video: HTMLVideoElement,
     private sample: (s: Sample) => void,
     private status: (s: string, active: boolean) => void,
+    private assets = new URL('./gesture-assets/', document.baseURI),
   ) {}
 
-  stop(message = '摄像头已关闭') {
+  get resources() {
+    return {
+      workers: Number(!!this.worker),
+      tracks: this.stream?.getTracks().filter((t) => t.readyState === 'live').length ?? 0,
+      inFlight: this.worker ? Number(this.inFlight) : 0,
+    };
+  }
+  private inFlight = false;
+  stop(message = '摄像头已关闭', notify = true) {
     ++this.epoch;
+    this.inFlight = false;
     clearTimeout(this.timer);
     if (this.callback) this.video.cancelVideoFrameCallback(this.callback);
     this.callback = 0;
@@ -43,10 +53,10 @@ export class Camera {
     this.stream = undefined;
     this.video.pause();
     this.video.srcObject = null;
-    this.status(message, false);
+    if (notify) this.status(message, false);
   }
   async start() {
-    this.stop();
+    this.stop('', false);
     const epoch = this.epoch;
     this.stats = { sent: 0, received: 0, dropped: 0, stale: 0 };
     this.lastSeq = 0;
@@ -85,7 +95,7 @@ export class Camera {
       await this.video.play();
       if (epoch !== this.epoch) return;
       this.status('正在加载本地手部模型…', true);
-      const worker = new Worker('/gesture-assets/worker.js');
+      const worker = new Worker(new URL('worker.js', this.assets));
       this.worker = worker;
       const fault = (message: string) => {
         if (epoch === this.epoch) this.stop(message);
@@ -94,20 +104,20 @@ export class Camera {
         clearTimeout(this.timer);
         this.timer = window.setTimeout(() => fault(message), ms);
       };
-      worker.onerror = () => fault('推理 Worker 失败，请检查浏览器的 WebGL 支持');
+      worker.onerror = () => fault('推理 Worker 失败，请确认使用 build:local 完整构建及支持 WebGL 的浏览器');
       worker.onmessageerror = () => fault('推理 Worker 消息无效');
-      let busy = false;
+
       let frameSeq = 0;
       let expectedTime = 0;
       const capture = (timestamp: number) => {
         if (epoch !== this.epoch) return;
         this.callback = this.video.requestVideoFrameCallback(capture);
         // No backlog: sample the newest decoded frame when the worker is free.
-        if (busy) {
+        if (this.inFlight) {
           this.stats.dropped++;
           return;
         }
-        busy = true;
+        this.inFlight = true;
         expectedTime = timestamp;
         const seq = ++frameSeq;
         watchdog('后台推理超时，请重新启动', 5000);
@@ -139,12 +149,12 @@ export class Camera {
           this.callback = this.video.requestVideoFrameCallback(capture);
         } else if (
           data.kind === 'result' &&
-          busy &&
+          this.inFlight &&
           data.seq === frameSeq &&
           data.seq > this.lastSeq &&
           data.timestamp === expectedTime
         ) {
-          busy = false;
+          this.inFlight = false;
           watchdog('摄像头未送出新画面', 5000);
           this.lastSeq = data.seq;
           if (data.timestamp <= this.lastTime || performance.now() - data.timestamp > 350) {

@@ -15,9 +15,12 @@
     "test": "vitest run tests/unit",
     "test:sim": "vitest run tests/simulation",
     "prepare:gesture": "node scripts/prepare-gesture-model.mjs",
+    "test:ai-flight": "npm run build:local && playwright test --config playwright.ai.config.ts",
     "test:gesture": "playwright test --config playwright.gesture.config.ts",
     "test:e2e": "npm run build && playwright test",
-    "build": "vite build"
+    "build": "vite build",
+    "build:local": "npm run prepare:gesture && vite build --mode local-ai",
+    "test:soak": "node scripts/keyboard-soak.mjs"
   },
   "dependencies": {
     "three": "0.187.0"

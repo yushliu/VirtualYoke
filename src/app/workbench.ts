@@ -1,3 +1,6 @@
+import { flightPanel } from '../gesture/flightPanel';
+import { yokeDirection } from '../input/yokeDirection';
+import { FlightPerformance } from './flightPerformance';
 import { degrees, feet, knots } from '../core/units';
 import { createScene } from '../rendering/scene';
 import type { Quality } from '../rendering/terrain';
@@ -60,7 +63,9 @@ export function mountWorkbench(): () => void {
   };
   let frameId = 0,
     lastEvent = 'GF01 · 09';
-  const log = flightLog(listeners.signal);
+  const buildFile =
+    document.querySelector<HTMLScriptElement>('script[type="module"][src]')?.getAttribute('src') ?? 'dev';
+  const log = flightLog(listeners.signal, buildFile);
   const quality = el<HTMLSelectElement>('quality'),
     prefQuality = el<HTMLSelectElement>('pref-quality');
   const volume = el<HTMLInputElement>('volume'),
@@ -73,6 +78,91 @@ export function mountWorkbench(): () => void {
       notice('设置无法写入本地存储。本次飞行仍可使用所选设置。');
     }
   }
+  let meter: FlightPerformance | undefined,
+    lastDropped = 0,
+    lastStale = 0;
+  let modeChanges = 0,
+    resets = 0;
+  const yoke = flightPanel(listeners.signal, {
+    pause(reason) {
+      session.pause('manual');
+      meter?.pause();
+      meter?.event(performance.now(), reason);
+      notice(reason);
+      log.mark(reason);
+    },
+    wake,
+    sample(valid, t, engaged) {
+      meter?.sample(valid, t, engaged);
+    },
+    mark: log.mark,
+  });
+  function switchMode(ai: boolean) {
+    directionDown.clear();
+    session.pause('manual');
+    meter?.pause();
+    if (ai) yoke.enable();
+    else {
+      yoke.off();
+      notice('键盘飞行已就绪，请手动继续。');
+    }
+    if (meter) {
+      modeChanges++;
+      meter.event(performance.now(), ai ? 'AI ON' : 'AI OFF');
+    }
+    settings.preferredMode = ai ? 'ai' : 'keyboard';
+    storeSettings();
+    log.mark(ai ? '方向控制切换为双手 AI' : '方向控制切换为键盘');
+    refresh();
+    wake();
+  }
+  el('yoke-enable').addEventListener('click', () => switchMode(true), options);
+  el('yoke-off').addEventListener('click', () => switchMode(false), options);
+  const perfButton = el('perf-toggle'),
+    perfOutput = el<HTMLTextAreaElement>('perf-output');
+  let cameraFormat = yoke.format;
+  function finishMeasurement() {
+    if (!meter) return;
+    perfOutput.value = JSON.stringify(
+      {
+        version: '0.1.0',
+        build: buildFile,
+        date: new Date().toISOString(),
+        seed: world.seed,
+        quality: settings.quality,
+        viewport: [innerWidth, innerHeight],
+        browser: navigator.userAgent,
+        camera: cameraFormat,
+        modeChanges,
+        resets,
+        ...meter.report(),
+      },
+      null,
+      2,
+    );
+    perfOutput.hidden = false;
+    meter = undefined;
+    perfButton.textContent = '开始性能测量';
+    show('perf-status', '报告已生成');
+  }
+  perfButton.addEventListener(
+    'click',
+    () => {
+      if (meter) {
+        finishMeasurement();
+        return;
+      }
+      meter = new FlightPerformance(performance.now());
+      lastDropped = yoke.camera.stats.dropped;
+      lastStale = yoke.camera.stats.stale;
+      modeChanges = resets = 0;
+      cameraFormat = yoke.format;
+      perfOutput.hidden = true;
+      perfButton.textContent = '结束并生成报告';
+      wake();
+    },
+    options,
+  );
   let mapEvents = new AbortController();
   let map = mountMap(world, settings, storeSettings, wake, mapEvents.signal);
   function applySettings() {
@@ -98,6 +188,13 @@ export function mountWorkbench(): () => void {
     }
   }
   function resetFlight(seed: number) {
+    if (meter) {
+      resets++;
+      meter.event(performance.now(), 'reset');
+      meter.pause();
+    }
+    yoke.interrupt('航班重置，请重新启用摄像头并校准');
+    directionDown.clear();
     log.reset();
     notice('');
     if (seed !== world.seed) {
@@ -144,12 +241,20 @@ export function mountWorkbench(): () => void {
     options,
   );
   el('save').addEventListener('click', () => save(true), options);
-  window.addEventListener('pagehide', () => save(), options);
+  window.addEventListener(
+    'pagehide',
+    () => {
+      save();
+      yoke.interrupt('离开页面，摄像头已关闭');
+    },
+    options,
+  );
   el('settings').addEventListener(
     'click',
     () => {
       if (!session.paused) {
         session.pause('manual');
+        yoke.tracking.paused();
         log.mark('打开设置，暂停');
       }
       refresh();
@@ -176,6 +281,7 @@ export function mountWorkbench(): () => void {
     applySettings();
     storeSettings();
     log.mark('地形 ' + value);
+    meter?.event(performance.now(), 'LOD ' + value);
     wake();
   }
   prefQuality.addEventListener('change', () => changeQuality(prefQuality.value), options);
@@ -245,7 +351,16 @@ export function mountWorkbench(): () => void {
     el('continue').hidden = flightStarted || !saved;
     el('save').hidden = !flightStarted || !session.paused || s.crashed;
     audio.update(session.current, session.paused, settings.volume, settings.mute);
-    log.update(session.current, world.seed, settings.quality);
+    log.update(session.current, world.seed, settings.quality, yoke.selected);
+    show('flight-mode', yoke.selected ? '双手 AI' : '键盘飞行');
+    show(
+      'mode-hint',
+      yoke.selected
+        ? '方向由双手控制 · R/F 油门 · G 点火 · B 刹车'
+        : settings.preferredMode === 'ai'
+          ? '首选双手。也可直接开始键盘飞行。'
+          : '方向由键盘控制',
+    );
     show('tick', String(s.tick));
     show('sim-time', s.simTimeS.toFixed(2));
     show('debt', String(Math.round(session.droppedMs)));
@@ -283,7 +398,11 @@ export function mountWorkbench(): () => void {
     brake.setAttribute('aria-pressed', String(s.appliedBrake > 0));
     engine.firstChild!.textContent = s.engine === 'running' ? '关车 ' : '点火 ';
     toggle.disabled =
-      session.hasReason('hidden') || session.hasReason('context') || session.hasReason('fault') || s.crashed;
+      session.hasReason('hidden') ||
+      session.hasReason('context') ||
+      session.hasReason('fault') ||
+      s.crashed ||
+      (session.paused && yoke.selected && !yoke.tracking.ready(performance.now()));
     reset.disabled = false;
     for (const b of [brake, slider, less, more, engine]) b.disabled = session.paused;
     show(
@@ -303,7 +422,20 @@ export function mountWorkbench(): () => void {
   }
   function frame(now: number) {
     frameId = 0;
-    session.frame(now);
+    const wall = performance.now();
+    const input = yoke.enforce(wall);
+    const before = session.current.state.tick,
+      debtBefore = session.droppedMs;
+    session.frame(
+      now,
+      yoke.selected
+        ? (snap) => {
+            meter?.applied(input.stamp, performance.now());
+            return yokeDirection(snap, input.pitch, input.roll, input.gain);
+          }
+        : undefined,
+    );
+    if (session.paused && yoke.tracking.active) yoke.tracking.paused();
     for (const event of session.events.drain()) record(event);
     if (!session.paused && session.current.state.tick >= nextSave) {
       save();
@@ -311,12 +443,45 @@ export function mountWorkbench(): () => void {
     }
     map.draw(session.current, now, session.paused);
     if (!session.hasReason('context'))
-      scene.draw(session.previous.state, session.current.state, session.alpha, now);
+      scene.draw(session.previous.state, session.current.state, session.alpha, now, yoke.selected);
     refresh();
+    if (meter) {
+      const stats = scene.stats(),
+        camera = yoke.camera.stats;
+      cameraFormat = yoke.format ?? cameraFormat;
+      meter.frame(
+        wall,
+        {
+          running: !session.paused,
+          airborne: !session.current.state.onGround,
+          ai: yoke.selected,
+          tracking: input.state === 'ENGAGED',
+          steps: session.current.state.tick - before,
+          debt: session.droppedMs - debtBefore,
+          dropped: camera.dropped >= lastDropped ? camera.dropped - lastDropped : camera.dropped,
+          stale: camera.stale >= lastStale ? camera.stale - lastStale : camera.stale,
+        },
+        {
+          chunks: stats.meshes,
+          tiles: map.tileCount,
+          geometries: stats.gpu,
+          textures: stats.textures,
+          audioNodes: audio.nodeCount,
+          ...yoke.camera.resources,
+        },
+      );
+      lastDropped = camera.dropped;
+      lastStale = camera.stale;
+      show(
+        'perf-status',
+        wall < meter.started + 30000 ? '预热中' : '已测 ' + Math.floor(meter.measuredMs / 1000) + ' 秒',
+      );
+      if (meter.measuredMs >= 900000) finishMeasurement();
+    }
     if (
       !document.hidden &&
       !session.hasReason('context') &&
-      (!session.paused || scene.stats().queued || scene.lookOffset > 0)
+      (meter || !session.paused || scene.stats().queued || scene.lookOffset > 0)
     )
       wake();
   }
@@ -325,23 +490,31 @@ export function mountWorkbench(): () => void {
   }
   function pauseOrResume() {
     if (session.paused) {
-      if (directionDown.size) {
+      if (!yoke.selected && directionDown.size) {
         notice('请先松开方向键再继续。');
+        return;
+      }
+      if (yoke.selected && !yoke.tracking.resume(performance.now())) {
+        notice('请校准后回到水平中立握持。');
         return;
       }
       session.resume();
       if (!session.paused) {
         flightStarted = true;
         notice('');
-        if (settings.preferredMode !== 'keyboard') {
+        if (!yoke.selected && settings.preferredMode !== 'keyboard') {
           settings.preferredMode = 'keyboard';
           storeSettings();
         }
         void audio.enable();
+        meter?.event(performance.now(), 'resume');
         log.mark('开始 / 继续');
       }
     } else {
       session.pause('manual');
+      yoke.tracking.paused();
+      meter?.pause();
+      meter?.event(performance.now(), 'manual pause');
       log.mark('手动暂停');
     }
     refresh();
@@ -360,18 +533,32 @@ export function mountWorkbench(): () => void {
     },
     options,
   );
-  engine.addEventListener('click', () => session.input.enqueue({ type: 'toggleEngine' }), options);
-  slider.addEventListener(
-    'input',
-    () => session.input.enqueue({ type: 'setThrottle', value: Number(slider.value) / 100 }),
+  engine.addEventListener(
+    'click',
+    () => {
+      physical();
+      session.input.enqueue({ type: 'toggleEngine' });
+    },
     options,
   );
+  slider.addEventListener(
+    'input',
+    () => {
+      physical();
+      session.input.enqueue({ type: 'setThrottle', value: Number(slider.value) / 100 });
+    },
+    options,
+  );
+  function physical() {
+    yoke.tracking.physical(performance.now());
+  }
   function hold(button: HTMLButtonElement, apply: (down: boolean) => void) {
     button.addEventListener(
       'pointerdown',
       (e) => {
         if (e.button === 0) {
           button.setPointerCapture(e.pointerId);
+          physical();
           apply(true);
         }
       },
@@ -384,6 +571,7 @@ export function mountWorkbench(): () => void {
       (e) => {
         if (e.code === 'Space' || e.code === 'Enter') {
           e.preventDefault();
+          physical();
           apply(true);
         }
       },
@@ -428,12 +616,18 @@ export function mountWorkbench(): () => void {
         return;
       if (held.has(e.code)) {
         e.preventDefault();
-        if (directions.has(e.code)) directionDown.add(e.code);
+        if (directions.has(e.code)) {
+          if (yoke.selected) return;
+          directionDown.add(e.code);
+        } else if (!e.repeat && !session.paused) physical();
         if (!session.paused && !e.repeat) session.input.key(e.code, true);
         return;
       }
       if (e.repeat) return;
-      if (e.code === 'KeyG' && !session.paused) session.input.enqueue({ type: 'toggleEngine' });
+      if (e.code === 'KeyG' && !session.paused) {
+        physical();
+        session.input.enqueue({ type: 'toggleEngine' });
+      } else if (e.code === 'KeyV') switchMode(!yoke.selected);
       else if (e.code === 'Digit1' || e.code === 'Digit2') setView(e.code === 'Digit1' ? 'cockpit' : 'chase');
       else if (e.code === 'KeyM') {
         map.toggle();
@@ -457,6 +651,13 @@ export function mountWorkbench(): () => void {
     () => {
       directionDown.clear();
       session.input.clearTransient();
+      if (yoke.tracking.active) {
+        session.pause('manual');
+        yoke.tracking.paused();
+        meter?.pause();
+        log.mark('窗口失焦，暂停');
+        wake();
+      }
     },
     options,
   );
@@ -467,6 +668,8 @@ export function mountWorkbench(): () => void {
     if (document.hidden) {
       directionDown.clear();
       session.pause('hidden');
+      meter?.pause();
+      yoke.interrupt('页面隐藏，摄像头已关闭');
       log.mark('页面隐藏，暂停');
     } else session.clearExternal('hidden');
     refresh();
@@ -478,6 +681,7 @@ export function mountWorkbench(): () => void {
     (event) => {
       event.preventDefault();
       session.pause('context');
+      yoke.tracking.paused();
       refresh();
     },
     options,
@@ -493,6 +697,7 @@ export function mountWorkbench(): () => void {
   );
   visibilityChanged();
   return () => {
+    yoke.off();
     listeners.abort();
     resize.disconnect();
     cancelAnimationFrame(frameId);

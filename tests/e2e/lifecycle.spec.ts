@@ -73,7 +73,7 @@ test('WebGL context loss pauses until restoration and explicit resume', async ({
   await page.goto('./');
   await page.getByRole('button', { name: '开始仿真' }).click();
   await expect.poll(async () => Number(await page.locator('#tick').textContent())).toBeGreaterThan(0);
-  const extension = await page.evaluateHandle(() => document.querySelector('canvas')!
+  const extension = await page.evaluateHandle(() => document.querySelector<HTMLCanvasElement>('#scene')!
     .getContext('webgl2')!.getExtension('WEBGL_lose_context')!);
   await extension.evaluate(ext => ext.loseContext());
   await expect(page.getByRole('status')).toContainText('图形上下文已丢失');

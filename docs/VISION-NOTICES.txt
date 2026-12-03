@@ -1,0 +1,19 @@
+Local GestureFlight vision runtime
+
+MediaPipe Tasks Vision 0.10.32 (Google LLC and contributors)
+https://www.npmjs.com/package/@mediapipe/tasks-vision/v/0.10.32
+https://github.com/google-ai-edge/mediapipe
+JavaScript bundle, WASM modules and upstream loaders copied unmodified.
+The npm package declares Apache-2.0. Embedded third-party notices are retained.
+
+MediaPipe Hand Landmarker Full, float16, version 1 (Google)
+https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task
+https://huggingface.co/litert-community/MediaPipe-HandLandmarker-Full
+Weights copied unmodified. Model SHA-256:
+fbc2a30080c3c557093b5ddfc334698132eb341044ccee322ccf8bcf3607cde1
+The model card identifies the weights as Apache-2.0.
+See LICENSE-Apache-2.0.txt for the license text.
+
+worker.js is original GestureFlight application code. The project owner retains
+the decision about distribution of the original application. For Three.js see
+../.vite/license.md.

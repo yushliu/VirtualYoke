@@ -1,4 +1,5 @@
 import { it, expect } from 'vitest';
+import { yokeDirection } from '../../src/input/yokeDirection';
 import { FlightSimulation } from '../../src/simulation/flight';
 import { createWorld } from '../../src/world/terrain';
 import { limit } from '../../src/simulation/aerodynamics';
@@ -6,7 +7,7 @@ import { degrees, knots, radians } from '../../src/core/units';
 import { TRAINER as t } from '../../src/simulation/trainer';
 
 // Test pilot only. No module in src imports this feedback controller.
-it('flies a continuous left circuit from a cold start to an eastbound runway landing and stop', () => {
+it.each(['keyboard','ai'] as const)('%s router flies a continuous left circuit from a cold start to an eastbound runway landing and stop', (mode) => {
   const sim = new FlightSimulation(createWorld());
   let s = sim.snapshot(),
     leg = 0,
@@ -54,9 +55,9 @@ it('flies a continuous left circuit from a cold start to an eastbound runway lan
     }
     s = sim.step({
       tick,
-      mode: 'keyboard',
+      mode,
       engineToggle: tick === 1,
-      direction: { pitch, roll, yaw: 0, steering: 0 },
+      direction: mode === 'ai' ? yokeDirection(s,pitch,roll,1) : { pitch, roll, yaw: 0, steering: 0 },
       throttle,
       brake,
     });
@@ -76,6 +77,7 @@ it('flies a continuous left circuit from a cold start to an eastbound runway lan
   console.info(
     'Circuit',
     JSON.stringify({
+      mode,
       leg,
       takeoff,
       maxY,

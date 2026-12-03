@@ -114,8 +114,8 @@ export function aircraftModel() {
     root,
     body,
     cockpit,
-    animate(s: AircraftState, elapsed: number) {
-      yoke.rotation.z = -s.applied.roll * 1.05;
+    animate(s: AircraftState, elapsed: number, ai = false) {
+      yoke.rotation.z = -(s.applied.roll + (ai ? s.applied.steering : 0)) * 1.05;
       yoke.position.z = -0.81 + s.applied.pitch * 0.07;
       prop.rotation.z = (prop.rotation.z + elapsed * s.rpmNormalized * 95) % (2 * Math.PI);
       elevator.rotation.x = -s.applied.pitch * 0.36;

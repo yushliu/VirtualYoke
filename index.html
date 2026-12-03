@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#122325" />
-    <title>GestureFlight · 键盘飞行</title>
+    <title>GestureFlight · Virtual Yoke</title>
   </head>
   <body>
     <main>
@@ -14,10 +14,18 @@
           <h1>GestureFlight</h1>
         </div>
         <div class="field">
-          <b>GF01</b><span>跑道 09 / 27</span><span class="mode">键盘飞行</span
+          <b>GF01</b><span>跑道 09 / 27</span><span id="flight-mode" class="mode">键盘飞行</span
           ><button id="settings">设置</button>
         </div>
       </header>
+      <section class="control-mode" aria-label="方向控制">
+        <button id="yoke-enable">启用双手飞行 · 摄像头</button><button id="yoke-off" hidden>关闭摄像头，切到键盘</button>
+        <span id="mode-hint"></span>
+        <div id="yoke-panel" hidden>
+          <div class="yoke-preview"><video id="yoke-video" muted playsinline></video><canvas id="yoke-hands"></canvas></div>
+          <div><b>双手操纵盘</b><p id="yoke-message" aria-live="polite"></p><button id="yoke-capture">识别左手</button></div>
+        </div>
+      </section>
       <section class="viewport" aria-label="飞行场景">
         <canvas id="scene" tabindex="0" aria-label="飞行视野，拖动鼠标环视"></canvas>
         <aside id="map" aria-label="实时导航地图">
@@ -118,6 +126,12 @@
           <button id="record">开始记录本次飞行</button>
           <textarea id="log-text" readonly aria-label="可复制的试飞记录" rows="6" hidden></textarea>
         </details>
+        <details id="performance">
+          <summary>性能测量</summary>
+          <p>预热 30 秒后记录 15 分钟。飞行期间可展开地图、切换画质与控制方式。报告只含数值，结束后可复制。</p>
+          <button id="perf-toggle">开始性能测量</button> <span id="perf-status"></span>
+          <textarea id="perf-output" aria-label="性能报告" readonly rows="8" hidden></textarea>
+        </details>
         <details id="diagnostics">
           <summary>仿真读数</summary>
           <dl>
@@ -177,7 +191,7 @@
       >
       <label>音量 <input id="volume" type="range" min="0" max="100" /></label>
       <label><input id="mute" type="checkbox" /> 静音</label>
-      <p>当前控制方式为键盘。世界种子 <b id="seed"></b></p>
+      <p>当前控制方式见主界面。世界种子 <b id="seed"></b></p>
       <button id="new-world">更换世界</button><button id="close-settings">返回</button>
     </dialog>
     <script type="module" src="./src/main.ts"></script>

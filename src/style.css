@@ -504,7 +504,15 @@ dialog label {
   align-items: center;
   margin: 12px 0;
 }
-#log-text {
+.control-mode { display:flex; align-items:center; flex-wrap:wrap; gap:8px 14px; margin:6px 0 10px; }
+#mode-hint, #perf-status { font-size: .85rem; }
+#yoke-panel { display:flex; align-items:center; gap:14px; flex-basis:100%; }
+#yoke-panel[hidden] { display:none; }
+.yoke-preview { position:relative; width:clamp(95px,14vw,160px); aspect-ratio:4/3; background:#162526; border-radius:6px; overflow:hidden; }
+.yoke-preview video, .yoke-preview canvas { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; transform:scaleX(-1); }
+.yoke-preview::after { content:""; position:absolute; inset:12% 8%; border:1px dashed #d7e6d28c; pointer-events:none; }
+#yoke-message { margin:4px 0; }
+#perf-output, #log-text {
   width: 100%;
   background: #192b2c;
   color: #deebdd;
