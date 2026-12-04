@@ -92,12 +92,12 @@ test('T32–T36 production calibration, exclusive controls, independent right-ha
   await expect(page.locator('#power')).toHaveText('100%');
   await expect(page.locator('#elevator')).toHaveText('0%');
   await expect(page.locator('#rudder')).toHaveText('0%');
-  await pose(0.2, -0.5);
+  await pose(0.34, -0.5);
   await page.clock.runFor(500);
   await expect(page.locator('#elevator')).toHaveText(/9[0-9]%|100%/);
   await expect(page.locator('#rudder')).toHaveText(/4[0-5]%/);
   await expect(page.locator('#aileron')).toHaveText('0%');
-  await pose(0.025, -0.26);
+  await pose(0.27, -0.26);
   await page.clock.runFor(800);
   const halfPitch = await page.locator('#elevator').innerText();
   const halfTurn = await page.locator('#rudder').innerText();
@@ -108,7 +108,7 @@ test('T32–T36 production calibration, exclusive controls, independent right-ha
   await page.evaluate(() => Reflect.get(window, 'setLeftSize')(1.3));
   await page.clock.runFor(500);
   await expect(page.locator('#elevator')).toHaveText(halfPitch);
-  await pose(0.025, -0.26, false);
+  await pose(0.27, -0.26, false);
   await page.evaluate(() => Reflect.get(window, 'setRightPose')(-0.25, 0.65));
   await page.keyboard.down('b');
   await page.clock.runFor(600);
@@ -116,11 +116,11 @@ test('T32–T36 production calibration, exclusive controls, independent right-ha
   await expect(page.locator('#elevator')).toHaveText(halfPitch);
   await expect(page.locator('#rudder')).toHaveText(halfTurn);
   await page.keyboard.up('b');
-  await pose(0.2, -0.5, false);
+  await pose(0.34, -0.5, false);
   await page.clock.runFor(400);
   await expect(page.locator('#elevator')).toHaveText(/9[0-9]%|100%/);
   await expect(page.locator('#rudder')).toHaveText(/4[0-5]%/);
-  await pose(0.2, -0.5, true);
+  await pose(0.34, -0.5, true);
   await page.keyboard.down('f');
   await page.clock.runFor(3500);
   await page.keyboard.up('f');
@@ -130,7 +130,7 @@ test('T32–T36 production calibration, exclusive controls, independent right-ha
   expect(parseInt(power!)).toBeLessThan(100);
   for (const [absence, leftOnly] of [[800, false], [6200, true], [1100, false]] as const) {
     // Cover both an empty picture and the right hand remaining alone.
-    await pose(0.2, -0.5, leftOnly);
+    await pose(0.34, -0.5, leftOnly);
     await page.evaluate(() => Reflect.get(window, 'setLeftVisible')(false));
     const tick = Number(await page.locator('#tick').textContent());
     await page.clock.runFor(absence);
@@ -148,7 +148,7 @@ test('T32–T36 production calibration, exclusive controls, independent right-ha
     await page.clock.runFor(800);
     await expect(page.locator('#yoke-message')).toHaveText('左手控制中');
     await expect(page.locator('#elevator')).toHaveText('0%');
-    await pose(0.06, -0.45);
+    await pose(0.31, -0.45);
     await page.clock.runFor(600);
     expect(parseInt(await page.locator('#elevator').innerText())).toBeGreaterThan(50);
     expect(parseInt(await page.locator('#rudder').innerText())).toBeGreaterThan(15);
@@ -202,8 +202,13 @@ test('starts with no left hand and resumes with a tilted hand at a new height', 
   await expect(page.locator('#yoke-message')).toContainText('左手入镜');
   await expect(elevator).toHaveText('0%');
   await expect(page.locator('#rudder')).toHaveText('0%');
-  await pose(0.20, 0, 0.13);
+  await pose(0.27, 0, 0.13);
   await page.clock.runFor(500);
+  await expect(page.locator('#yoke-pitch-zone')).toHaveText('上区 · 抬机头');
+  expect(parseInt(await elevator.innerText())).toBeCloseTo(50, -1);
+  await pose(0.15, 0, 0.13);
+  await page.clock.runFor(800);
+  await expect(page.locator('#yoke-pitch-zone')).toHaveText('中区 · 俯仰中立');
   await expect(elevator).toHaveText('0%');
   await pose(0.27, 0.25, 0.13);
   await page.clock.runFor(750);
@@ -214,20 +219,21 @@ test('starts with no left hand and resumes with a tilted hand at a new height', 
   await expect(page.locator('#status')).toHaveText('仿真运行中');
   await toggle.click();
   await expect(page.locator('#status')).toHaveText('已暂停');
-  await pose(-0.20, -0.45, -0.10);
+  await pose(-0.27, -0.45, -0.10);
   await page.clock.runFor(650);
   await expect(toggle).toBeEnabled();
   await expect(page.locator('#status')).toHaveText('已暂停');
   await toggle.click();
   await page.clock.runFor(500);
-  await expect(elevator).toHaveText('0%');
+  await expect(page.locator('#yoke-pitch-zone')).toHaveText('下区 · 压机头');
+  expect(parseInt(await elevator.innerText())).toBeCloseTo(-50, -1);
   expect(parseInt(await page.locator('#rudder').innerText())).toBeGreaterThan(15);
   await pose(-0.28, 0, -0.10);
   await page.clock.runFor(750);
   expect(parseInt(await elevator.innerText())).toBeLessThan(-30);
   await pose(-0.12, 0, -0.10);
   await page.clock.runFor(750);
-  expect(parseInt(await elevator.innerText())).toBeGreaterThan(30);
+  await expect(elevator).toHaveText('0%');
 });
 
 test('setup draws each visible hand while only the left hand can identify or complete a pose', async ({ page, context }) => {
@@ -243,7 +249,7 @@ test('setup draws each visible hand while only the left hand can identify or com
     const rgba = canvas.getContext('2d')!.getImageData(0, 0, width, height).data;
     const painted = [0, 0];
     for (let i = 3; i < rgba.length; i += 4) {
-      if (rgba[i]! > 80) painted[(Math.floor(i / 4) % width) < width / 2 ? 0 : 1]!++;
+      if (rgba[i]! > 80 && Math.abs(rgba[i - 3]! - rgba[i - 1]!) > 30) painted[(Math.floor(i / 4) % width) < width / 2 ? 0 : 1]!++;
     }
     // CSS mirrors the raw canvas. The subject's left occupies the right half of its buffer.
     return { left: painted[1]! > 30, right: painted[0]! > 30 };
@@ -292,6 +298,12 @@ test('full-page guide accepts a late small lift without clicking retry and can b
   await page.screenshot({ path: info.outputPath('up-guide.png') });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.setViewportSize({ width: 390, height: 730 });
+  // ResizeObserver is delivered by the browser independently of the synthetic camera clock.
+  await expect.poll(() => motion.evaluate((c: HTMLCanvasElement) => {
+    const dpr = Math.min(devicePixelRatio || 1, 2);
+    return matchMedia('(prefers-reduced-motion: reduce)').matches && c.clientWidth < 250 &&
+      c.width === Math.round(c.clientWidth * dpr) && c.height === Math.round(c.clientHeight * dpr);
+  })).toBe(true);
   await page.clock.runFor(80);
   const still = await image();
   await page.clock.runFor(700);
@@ -338,11 +350,14 @@ test('noisy webcam holds calibrate and the applied elevator stays steady until t
   await page.clock.runFor(800);
   await expect(page.locator('#elevator')).toHaveText('0%');
   await expect(page.locator('#rudder')).toHaveText('0%');
-  await pose(0.12, 0);
+  await pose(0.20, 0);
+  await page.clock.runFor(1800);
+  await expect(page.locator('#elevator')).toHaveText('0%');
+  await pose(0.245, 0);
   await page.clock.runFor(1800);
   await expect(page.locator('#status')).toHaveText('仿真运行中');
-  expect(parseInt((await page.locator('#elevator').textContent())!)).toBeGreaterThan(35);
-  await pose(-0.15, 0);
+  expect(parseInt((await page.locator('#elevator').textContent())!)).toBeGreaterThan(20);
+  await pose(-0.30, 0);
   await page.clock.runFor(1800);
   await expect(page.locator('#status')).toHaveText('仿真运行中');
   expect(parseInt((await page.locator('#elevator').textContent())!)).toBeLessThan(-55);

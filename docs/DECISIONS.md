@@ -23,7 +23,7 @@ Revision 1.0. Confirmed product decisions reflect the discussion; engineering de
 | E02 | Fictional GF01, runway 09/27, 1,200×35 m, field elevation 50 m, one original Cessna-like high-wing trainer | Tune runway/aircraft together after simulated takeoff/landing tests |
 | E03 | Actual 256 km world with seed regeneration, bounded LOD, Low/Medium/High | Profile chunk budgets and draw distance; do not reduce world size without approval |
 | E04 | Reference keys W/S, A/D, Q/E, R/F, B, G, M, P, 1/2; V AI switch, Esc pause | Reference README explicitly states W down/S up; use this despite less-specific/contrary build-plan wording. Check browser focus and accessibility |
-| E05 | AI model via MediaPipe Hand Landmarker, up to 2 detections, physical left drives axes, CPU/GPU worker feasibility, normalized wrist height for pitch | Highest-risk feasibility gate; no absolute metric depth claim. Ask user before any alternate gesture mapping |
+| E05 | AI model via MediaPipe Hand Landmarker, up to 2 detections, physical left drives axes, CPU/GPU worker feasibility, fixed vertical frame zones for pitch | Highest-risk feasibility gate; no absolute metric depth claim. Ask user before any alternate gesture mapping |
 | E06 | 120 ms hold, neutral by 350 ms, simulation continues throughout left-hand loss, automatic neutral regrip | Human tests; tune with evidence and approval if behavioral boundary changes |
 | E07 | Default AI *preference* only; actual mode waits for permission/neutral/calibration; respect saved OFF | Browser camera privacy; no auto-engage or silent fallback in air |
 | E08 | Live compact/expanded map, pan/zoom/follow; manual pause only | Test full-screen map input focus and tracking loss; not real geographic map |
@@ -79,6 +79,10 @@ The owner requested the integrated simulator and chose to receive the local buil
 ## 设定完成即可开始 · 2026-12-03
 
 最后一个设定动作是右转，原先的开始按钮还会等待中立倾角连续保持 0.3 秒。现以本次摄像头和模型就绪、六步设定完成作为手势模式的启动条件。点击开始或按 P 后，仿真立即运行。只使用启动后采到的第一个有效左手姿势建立俯仰中立高度，两个方向从零接入。手动继续也使用同一流程。飞行途中出画后的接管沿用已有规则。[正式飞行页测试](../tests/ai-flight/production.spec.ts)
+
+## 画面三区控制俯仰 · 2026-12-03
+
+操作者提出将镜头中央约三分之一到一半作为俯仰中立区。现取中央 40%，上、下各留 30%。左手腕越过横线后逐渐增加同方向的升降舵量，在距顶部 16% 或 84% 的位置达到满量。设定与飞行预览显示同一组分界线，按实际视频帧定位。开始、手动继续和离镜接回都使用固定分区。原来的个人上下校准动作保留，供确认方向及估计抖动。腕与掌根在镜头内时允许多根指尖轻微越界，以便在上区维持输入。[手势规格](GESTURE_SPEC.md)
 
 ## Release blockers / open questions
 

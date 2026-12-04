@@ -92,12 +92,6 @@ section {
 .mirrored {
   transform: scaleX(-1);
 }
-.guide {
-  position: absolute;
-  inset: 12% 8%;
-  border: 1px dashed #abd6d4aa;
-  border-radius: 10%;
-}
 label {
   display: block;
   margin: 0.6em 0;

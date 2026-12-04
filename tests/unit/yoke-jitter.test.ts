@@ -47,7 +47,7 @@ for (const pattern of ['alternating', 'random', 'waves']) {
       expect(output.state).toBe('ENGAGED');
       return { pitch, roll, directPitch };
     }
-    const neutral = hold(0, 0), partial = hold(0.09, 0.22), full = hold(0.17, 0.48), release = hold(0, 0);
+    const neutral = hold(0, 0), partial = hold(0.27, 0.22), full = hold(0.36, 0.48), release = hold(0, 0);
     for (const v of [neutral, release]) {
       expect(Math.max(...v.pitch.map(Math.abs))).toBeLessThan(0.10);
       expect(Math.max(...v.roll.map(Math.abs))).toBeLessThan(0.10);
@@ -103,10 +103,10 @@ it('never bridges invalid current observations or a different calibration with a
   expect(signal.update(profile, { ...pose(0, 0), shape: 0.1 }, 150)).toBeNull();
   expect(signal.update(profile, pose(0.17, 0.48), 110)).toBeNull();
   expect(signal.update(profile, pose(0, 0), 500)).toMatchObject({ pitch: 0, roll: 0 });
-  expect(signal.update({ ...profile }, pose(-0.17, -0.48), 550)!.pitch).toBeCloseTo(-1);
+  expect(signal.update({ ...profile }, pose(-0.35, -0.48), 550)!.pitch).toBeCloseTo(-1);
 });
 
-it('keeps the new neutral height and calibrated travel when the wrist wobbles away from the setup position', () => {
+it('stabilizes 10% wrist wobble at both frame boundaries without shifting the zones after loss', () => {
   const calibration = new Calibration();
   let t = 0;
   for (const [offset, tilt] of targets) {
@@ -117,16 +117,14 @@ it('keeps the new neutral height and calibrated travel when the wrist wobbles aw
     }
   }
   const profile = calibration.profile!, signal = new YokeSignal();
-  for (let i = 0; i < 36; i++, t += 50)
-    signal.update(profile, pose(0.24 + (i % 2 ? 0.05 : -0.05), 0), t);
-  signal.centerPitch();
-  const capturedHeight = signal.pitchOrigin;
-  expect(capturedHeight).toBeCloseTo(0.24);
-  for (let i = 0; i < 30; i++, t += 50)
-    expect(Math.abs(signal.update(profile, pose(0.24 + (i % 2 ? 0.05 : -0.05), 0), t)!.pitch)).toBeLessThan(0.1);
-  expect(signal.update(profile, null, t)).toBeNull();
-  expect(signal.update(profile, pose(0.24, 0), t + 50)?.pitch).toBe(0);
-  expect(signal.update(profile, pose(capturedHeight + profile.down, 0), t + 250)!.pitch).toBeCloseTo(-1);
-  expect(signal.update({ ...profile }, pose(0, 0), t + 300)?.pitch).toBe(0);
-  expect(signal.pitchOrigin).toBe(0);
+  for (const edge of [-0.2, 0.2]) {
+    for (let i = 0; i < 48; i++, t += 50) {
+      const value = signal.update(profile, pose(edge + (i % 2 ? 0.10 : -0.10), 0), t)!;
+      if (i > 10) expect(Math.abs(value.pitch)).toBeLessThan(0.02);
+    }
+    expect(signal.update(profile, null, t)).toBeNull();
+    t += 50;
+    expect(signal.update(profile, pose(edge * 1.35, 0), t)!.pitch).toBeCloseTo(Math.sign(edge) * 0.5);
+    t += 50;
+  }
 });

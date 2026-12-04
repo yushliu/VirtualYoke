@@ -108,7 +108,7 @@ function draw(hands: Detection[]) {
 function nextPrompt() {
   prompt.textContent = cal.step
     ? instructions[cal.step] + '；点击采集后有 2 秒准备。'
-    : '校准完成。在任意舒服的位置轻握并摆回中立倾角，然后开始测量。';
+    : '校准完成。左手腕放在两条线之间，轻握并摆正手腕后开始测量。';
 }
 function sample(s: Sample) {
   if (cal.profile && (width !== video.videoWidth || height !== video.videoHeight)) {
@@ -136,8 +136,8 @@ function sample(s: Sample) {
     }
   }
   const stabilized = handInput.update(cal.profile, obs.pose, s.timestamp);
-  const filtered = filter.update(stabilized, s.timestamp, () => handInput.centerPitch());
-  const raw = obs.pose && cal.profile ? axes(cal.profile, obs.pose, handInput.pitchOrigin) : null;
+  const filtered = filter.update(stabilized, s.timestamp);
+  const raw = obs.pose && cal.profile ? axes(cal.profile, obs.pose) : null;
   readout.textContent = [
     '帧 ' + s.seq + ' · ' + s.timestamp.toFixed(0) + ' ms · ' + width + ' × ' + height,
     '左手握持分数  ' + fmt(obs.left?.grip),
@@ -237,7 +237,7 @@ function tick() {
       const text = prep
         ? label === 'regrip'
           ? '张开左手，准备重新握持'
-          : '轻握并摆正手腕，准备动作'
+          : '在两条横线之间轻握并摆正手腕，准备动作'
         : elapsed < prepareMs + halfMs
           ? instructions[label] + '至一半行程，保持'
           : instructions[label];
@@ -370,7 +370,7 @@ button('report').onclick = () => {
   ].join('\n');
   output.value = JSON.stringify(
     {
-      protocol: 'GestureFlight Phase 5 v2 (vertical wrist travel)',
+      protocol: 'GestureFlight Phase 5 v3 (fixed frame pitch zones)',
       started,
       environment: {
         browser: navigator.userAgent,

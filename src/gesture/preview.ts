@@ -1,7 +1,21 @@
 import type { Detection } from './hands';
+import { pitchNeutralHalfHeight } from './yoke';
 
 export function drawHands(ctx: CanvasRenderingContext2D, hands: Detection[], width: number, height: number) {
   ctx.clearRect(0, 0, width, height);
+  ctx.save();
+  ctx.lineWidth = Math.max(2, height / 190);
+  ctx.setLineDash([width / 42, width / 70]);
+  ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+  ctx.shadowColor = '#172023';
+  ctx.shadowBlur = 2;
+  ctx.beginPath();
+  for (const y of [0.5 - pitchNeutralHalfHeight, 0.5 + pitchNeutralHalfHeight]) {
+    ctx.moveTo(0, y * height);
+    ctx.lineTo(width, y * height);
+  }
+  ctx.stroke();
+  ctx.restore();
   ctx.lineWidth = 2;
   for (const h of hands) {
     if (h.points.length !== 21 || !h.points.every(p => Number.isFinite(p.x) && Number.isFinite(p.y))) continue;
@@ -39,5 +53,11 @@ export function drawHands(ctx: CanvasRenderingContext2D, hands: Detection[], wid
       ctx.arc(p.x * width, p.y * height, 2, 0, 2 * Math.PI);
     }
     ctx.fill();
+    if (left) {
+      const wrist = h.points[0]!;
+      ctx.beginPath();
+      ctx.arc(wrist.x * width, wrist.y * height, Math.max(5, height / 64), 0, 2 * Math.PI);
+      ctx.stroke();
+    }
   }
 }

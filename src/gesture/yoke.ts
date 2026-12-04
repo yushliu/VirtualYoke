@@ -54,20 +54,23 @@ function normalizedAxis(value: number, range: number, deadband: number) {
   if (Math.abs(value) <= deadband || range <= deadband) return 0;
   return clamp((Math.sign(value) * (Math.abs(value) - deadband)) / (range - deadband));
 }
-function mappedAxes(profile: Profile, angle: number, vertical: number) {
-  const pitchRange = Math.abs(vertical > 0 ? profile.up : profile.down);
+// Fractions of the full camera frame. Full pitch is reachable before the wrist reaches the edge.
+export const pitchNeutralHalfHeight = 0.20;
+export function pitchFromHeight(wristHeight: number) {
+  return normalizedAxis(wristHeight - 0.5, 0.34, pitchNeutralHalfHeight);
+}
+function mappedAxes(profile: Profile, angle: number, wristHeight: number) {
   const rollRange = Math.abs(angle > 0 ? profile.left : profile.right);
   return {
     roll: normalizedAxis(-angle, rollRange, profile.rollDeadband ?? 0),
-    pitch: normalizedAxis(vertical, pitchRange, profile.heightDeadband ?? 0),
+    pitch: pitchFromHeight(wristHeight),
   };
 }
 
-export function axes(profile: Profile, p: Pose, pitchOrigin = 0) {
-  const { angle, vertical, quality } = relative(profile.neutral, p);
+export function axes(profile: Profile, p: Pose) {
+  const { angle, quality } = relative(profile.neutral, p);
   if (!(quality > 0)) return null;
-  const travel = vertical - pitchOrigin;
-  return { ...mappedAxes(profile, angle, travel), quality, verticalTravel: travel };
+  return { ...mappedAxes(profile, angle, p.wristHeight), quality, verticalTravel: p.wristHeight - 0.5 };
 }
 
 // Estimate motion in camera units, before a short calibration range can amplify and clip it.
@@ -77,20 +80,10 @@ export class YokeSignal {
   private last = -Infinity;
   private vertical = 0;
   private angle = 0;
-  private origin = 0;
-  get pitchOrigin() { return this.origin; }
-
-  centerPitch() {
-    // Shift in camera units so a wrist beyond the old calibrated endpoint keeps its full range.
-    this.origin += this.vertical;
-    for (const sample of this.samples) sample.vertical -= this.vertical;
-    this.vertical = 0;
-  }
 
   update(profile: Profile | undefined, pose: Pose | null, t: number) {
     if (!Number.isFinite(t) || t <= this.last) return null;
     const dt = Math.min(120, t - this.last);
-    if (profile !== this.profile) this.origin = 0;
     const measurement = profile && pose ? relative(profile.neutral, pose) : null;
     if (profile !== this.profile || t - this.last > 120 || !measurement || !(measurement.quality > 0)) {
       this.samples = [];
@@ -98,8 +91,8 @@ export class YokeSignal {
     }
     this.last = t;
     this.profile = profile;
-    if (!profile || !measurement || !(measurement.quality > 0)) return null;
-    this.samples.push({ t, vertical: measurement.vertical - this.origin, angle: measurement.angle });
+    if (!profile || !pose || !measurement || !(measurement.quality > 0)) return null;
+    this.samples.push({ t, vertical: pose.wristHeight - 0.5, angle: measurement.angle });
     while (this.samples[0]!.t < t - 700) this.samples.shift();
     const estimate = (key: 'angle' | 'vertical', held: number, floor: number, noiseAtRest: number) => {
       const values = this.samples.map((s) => s[key]);
@@ -139,7 +132,7 @@ export class YokeSignal {
     };
     this.vertical = estimate('vertical', this.vertical, 0.003, profile.heightNoise ?? 0);
     this.angle = estimate('angle', this.angle, 0.006, profile.rollNoise ?? 0);
-    return { ...mappedAxes(profile, this.angle, this.vertical), quality: measurement.quality, verticalTravel: this.vertical };
+    return { ...mappedAxes(profile, this.angle, this.vertical + 0.5), quality: measurement.quality, verticalTravel: this.vertical };
   }
 }
 
@@ -316,7 +309,7 @@ export class YokeFilter {
     this.last = this.lastValid = timestamp;
     this.state = 'ENGAGED';
   }
-  update(input: Axes | null, t: number, onAcquire?: () => void): Axes {
+  update(input: Axes | null, t: number): Axes {
     if (!Number.isFinite(t) || t <= this.last) return this.value;
     const dt = (t - this.last) / 1000;
     this.last = t;
@@ -335,18 +328,17 @@ export class YokeFilter {
       if (!hasNeutralTilt(input)) this.stableSince = undefined;
       else this.stableSince ??= t;
       if (this.stableSince === undefined || t - this.stableSince < 300) return this.value;
-      onAcquire?.();
-      input = { roll: input.roll, pitch: 0 };
+      this.state = 'ENGAGED';
+      return this.value;
     }
     this.state = 'ENGAGED';
-    const smooth = (raw: number, previous: number) => {
-      const target = Math.sign(raw) * Math.max(0, (Math.abs(clamp(raw)) - 0.08) / 0.92);
+    const smooth = (target: number, previous: number) => {
       const change = (target - previous) * (1 - Math.exp(-dt / 0.1));
       return previous + Math.max(-4 * dt, Math.min(4 * dt, change));
     };
     this.value = {
-      roll: smooth(input.roll, this.value.roll),
-      pitch: smooth(input.pitch, this.value.pitch),
+      roll: smooth(normalizedAxis(input.roll, 1, 0.08), this.value.roll),
+      pitch: smooth(clamp(input.pitch), this.value.pitch),
     };
     return this.value;
   }

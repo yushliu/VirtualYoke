@@ -76,36 +76,31 @@ it('T36 a manual pause while the hand is absent still requires explicit start', 
   expect(t.active).toBe(false);
 });
 
-it('T36 starts without a hand and captures height from the first fresh left sample at any tilt', () => {
-  let captures = 0;
-  const tracking = new FlightTracking(() => { captures++; });
+it('T36 starts without a hand and blends from zero using the first fresh left-hand zone at any tilt', () => {
+  const tracking = new FlightTracking();
   tracking.sample(neutral, 150);
   tracking.resume(300);
   tracking.sample({ roll: -1, pitch: 1 }, 290); // Delayed frame from before the click.
   tracking.sample(null, 600);
   expect(tracking.poll(900)).toMatchObject({ state: 'AWAITING_FIRST_HAND', pitch: 0, roll: 0 });
-  expect(captures).toBe(0);
   tracking.sample({ roll: 0.7, pitch: 1 }, 920);
-  expect(captures).toBe(1);
   expect(tracking.poll(920)).toMatchObject({ state: 'ENGAGED', pitch: 0, roll: 0 });
-  for (let ms = 950; ms <= 1400; ms += 30) tracking.sample({ roll: 0.7, pitch: -0.6 }, ms);
-  expect(captures).toBe(1);
-  expect(tracking.poll(1400).pitch).toBeLessThan(-0.4);
+  for (let ms = 950; ms <= 1400; ms += 30) tracking.sample({ roll: 0.7, pitch: 1 }, ms);
+  expect(tracking.poll(1400).pitch).toBeGreaterThan(0.9);
   expect(tracking.poll(1400).roll).toBeGreaterThan(0.5);
 });
 
-it('preserves pitch on a matching brief regrip and captures a new height on neutral-angle reacquisition', () => {
-  let references = 0;
-  const tracking = new FlightTracking(() => { references++; });
+it('preserves a matching brief regrip and blends to the returning frame zone after prolonged loss', () => {
+  const tracking = new FlightTracking();
   tracking.resume(299);
   tracking.sample(neutral, 300);
   for (let t = 325; t <= 650; t += 25) tracking.sample({ roll: 0.4, pitch: 0.5 }, t);
   tracking.sample(null, 675);
   for (let t = 700; t <= 850; t += 25) tracking.sample({ roll: 0.4, pitch: 0.5 }, t);
-  expect(references).toBe(1);
   expect(tracking.poll(850).state).toBe('ENGAGED');
   tracking.sample(null, 875);
   for (let t = 900; t <= 1200; t += 25) tracking.sample({ roll: 0, pitch: -1 }, t);
-  expect(references).toBe(2);
   expect(tracking.poll(1200)).toMatchObject({ state: 'ENGAGED', pitch: 0 });
+  for (let t = 1225; t <= 1700; t += 25) tracking.sample({ roll: 0, pitch: -1 }, t);
+  expect(tracking.poll(1700).pitch).toBeLessThan(-0.9);
 });

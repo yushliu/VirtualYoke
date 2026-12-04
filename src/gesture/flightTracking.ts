@@ -11,22 +11,13 @@ export class FlightTracking {
   private held: Axes = zero;
   private lastGood: Axes = zero;
   private similarSince = Infinity;
-  private lastRaw: Axes | null = null;
   active = false;
-
-  constructor(private readonly centerPitch?: () => void) {}
-
-  private readonly takePitchReference = () => {
-    this.centerPitch?.();
-    if (this.lastRaw) this.lastRaw = { roll: this.lastRaw.roll, pitch: 0 };
-  };
 
   paused() {
     this.active = false;
     this.lastValid = this.lastSample = -Infinity;
     this.losing = false;
     this.held = zero;
-    this.lastRaw = null;
     this.similarSince = Infinity;
     this.lastGood = zero;
     this.filter = new YokeFilter();
@@ -34,7 +25,7 @@ export class FlightTracking {
   resume(now: number) {
     if (this.active) return;
     this.active = true;
-    // Only a frame captured after the pilot starts can establish the new pitch reference.
+    // Ignore camera frames captured before the pilot starts.
     this.lastSample = now;
   }
   private lose() {
@@ -49,10 +40,8 @@ export class FlightTracking {
     if (!this.active) return;
     if (this.lastValid === -Infinity) {
       this.lastSample = stamp;
-      this.lastRaw = raw;
       if (raw) {
-        this.takePitchReference();
-        this.lastGood = this.lastRaw!;
+        this.lastGood = raw;
         this.lastValid = stamp;
         this.filter.resumeFrom(zero, stamp);
       }
@@ -78,12 +67,11 @@ export class FlightTracking {
         );
       }
     } else this.similarSince = Infinity;
-    this.lastRaw = raw;
     this.lastSample = stamp;
-    const value = this.filter.update(raw, stamp, this.takePitchReference);
+    const value = this.filter.update(raw, stamp);
     if (!raw || this.filter.state !== 'ENGAGED') return;
     this.held = value;
-    this.lastGood = this.lastRaw!;
+    this.lastGood = raw;
     this.lastValid = stamp;
     this.losing = false;
   }

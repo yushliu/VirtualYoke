@@ -73,11 +73,11 @@ describe('T29 physical hand identity', () => {
     expect(tracker.observe([right], 640, 480, 580).pose).toBeNull();
     expect(tracker.identifyLeft([left, { ...right, label: 'Left' }], 600)).toBe(false);
   });
-  it('keeps a visible palm when a fingertip grazes the edge but rejects a clipped wrist', () => {
+  it('keeps a visible palm when several fingertips cross the upper edge but rejects a clipped wrist', () => {
     const pair = new LeftHandTracker();
     const left = detection(0.75, 'Left'), right = detection(0.24, 'Right');
     pair.identifyLeft([left]);
-    left.points[8] = { ...left.points[8]!, y: -0.015 };
+    for (const tip of [4, 8, 12, 16, 20]) left.points[tip] = { ...left.points[tip]!, y: -0.025 };
     expect(pair.observe([left, right], 640, 480, 0).left).not.toBeNull();
     left.points[0] = { ...left.points[0]!, y: -0.015 };
     expect(pair.observe([left, right], 640, 480, 50).left).toBeNull();
@@ -108,13 +108,23 @@ describe('T29 physical hand identity', () => {
 });
 
 describe('T30 calibration and axis isolation', () => {
+  it('uses a fixed central 40% across calibration positions and continuous signed outer zones', () => {
+    const profile = calibrated();
+    for (const neutralHeight of [0.33, 0.5, 0.76]) {
+      const moved = { ...profile, neutral: { ...profile.neutral, wristHeight: neutralHeight } };
+      for (const [height, expected] of [[0.14, -1], [0.23, -0.5], [0.30, 0], [0.42, 0],
+        [0.5, 0], [0.69, 0], [0.70, 0], [0.77, 0.5], [0.86, 1]] as const) {
+        expect(axes(moved, { ...neutral, wristHeight: height })!.pitch).toBeCloseTo(expected);
+      }
+    }
+  });
   it('retains signed ranges and uses left wrist height and rejects foreshortening', () => {
     const p = calibrated();
-    expect(axes(p, pose(0.2))?.pitch).toBeCloseTo(1);
-    expect(axes(p, pose(-0.22))?.pitch).toBeCloseTo(-1);
+    expect(axes(p, pose(0.34))?.pitch).toBeCloseTo(1);
+    expect(axes(p, pose(-0.34))?.pitch).toBeCloseTo(-1);
     expect(axes(p, pose(0, 0.48))).toMatchObject({ roll: -1, pitch: 0 });
-    expect(axes(p, pose(0.2, -0.53))).toMatchObject({ roll: 1, pitch: 1 });
-    expect(axes(p, pose(0.1))!.pitch).toBeLessThan(axes(p, pose(0.15))!.pitch);
+    expect(axes(p, pose(0.35, -0.53))).toMatchObject({ roll: 1, pitch: 1 });
+    expect(axes(p, pose(0.23))!.pitch).toBeLessThan(axes(p, pose(0.28))!.pitch);
     expect(axes(p, pose(0))?.pitch).toBe(0);
     expect(axes(p, { ...pose(0), shape: 0.5 })).toBeNull();
   });
@@ -148,8 +158,10 @@ describe('T30 calibration and axis isolation', () => {
     hold(c, pose(0, 0.42), 10000);
     hold(c, pose(0, -0.42), 13000);
     const profile = c.profile!;
-    expect(axes(profile, pose(0.055))?.pitch).toBeCloseTo(1, 1);
-    expect(axes(profile, pose(-0.055))?.pitch).toBeCloseTo(-1);
+    expect(profile.up).toBeGreaterThan(0.04);
+    expect(profile.down).toBeCloseTo(-0.055);
+    expect(axes(profile, pose(0.055))?.pitch).toBe(0);
+    expect(axes(profile, pose(-0.055))?.pitch).toBe(0);
     expect(axes(profile, pose(0.006))?.pitch).toBe(0);
   });
   it('captures sparse short holds, shallow left-hand travel and small turns relative to a tilted neutral', () => {
@@ -172,7 +184,7 @@ describe('T30 calibration and axis isolation', () => {
     capture(pose(0, tilt - 0.14), 5000);
     expect(c.profile).toBeDefined();
     expect(axes(c.profile!, pose(-0.006, tilt + 0.018))).toMatchObject({ pitch: 0, roll: 0 });
-    expect(axes(c.profile!, pose(0.024, tilt - 0.14))).toMatchObject({ pitch: 1, roll: 1 });
+    expect(axes(c.profile!, pose(0.024, tilt - 0.14))).toMatchObject({ pitch: 0, roll: 1 });
   });
   it('unwraps a natural neutral orientation across the angle boundary', () => {
     const c = new Calibration();

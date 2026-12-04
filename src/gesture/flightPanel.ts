@@ -1,5 +1,5 @@
 import { LeftHandTracker } from './hands';
-import { Calibration, YokeSignal } from './yoke';
+import { Calibration, pitchFromHeight, YokeSignal } from './yoke';
 import { drawHands } from './preview';
 import { guideCopy, guideSteps, motionGuide, type GuideStep } from './motionGuide';
 import { FlightTracking } from './flightTracking';
@@ -24,13 +24,14 @@ export function flightPanel(signal: AbortSignal, hooks: Hooks) {
     title = element('guide-title'),
     message = element('yoke-message'),
     stage = element('yoke-stage'),
+    zone = element('yoke-pitch-zone'),
     retry = btn('yoke-capture'),
     enable = btn('yoke-enable'),
     off = btn('yoke-off');
   const animate = motionGuide(element('guide-motion') as HTMLCanvasElement, signal);
   const progress = Array.from(panel.querySelectorAll('.setup-steps li'));
   const handInput = new YokeSignal();
-  const tracking = new FlightTracking(() => handInput.centerPitch());
+  const tracking = new FlightTracking();
   let selected = false, setup = false, online = false, readyModel = false;
   let step: GuideStep | null = null, prepareUntil = 0, retryAt = 0;
   let tracker = new LeftHandTracker(), cal = new Calibration(), format = '', previousState = '';
@@ -42,6 +43,7 @@ export function flightPanel(signal: AbortSignal, hooks: Hooks) {
   }
   function clear() {
     tracking.paused();
+    zone.textContent = '等待左手腕入镜';
     tracker = new LeftHandTracker();
     cal = new Calibration();
     prepareUntil = retryAt = 0;
@@ -165,6 +167,9 @@ export function flightPanel(signal: AbortSignal, hooks: Hooks) {
       }
     }
     const raw = handInput.update(cal.profile, obs.pose, s.timestamp);
+    const pitch = raw?.pitch ?? (!cal.profile && obs.pose ? pitchFromHeight(obs.pose.wristHeight) : null);
+    const label = pitch === null ? '等待有效左手' : pitch > 0 ? '上区 · 抬机头' : pitch < 0 ? '下区 · 压机头' : '中区 · 俯仰中立';
+    if (zone.textContent !== label) zone.textContent = label;
     tracking.sample(raw, s.timestamp);
     hooks.sample(!!raw, now, tracking.active && tracking.poll(now).state === 'ENGAGED');
     hooks.wake();

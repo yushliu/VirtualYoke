@@ -32,8 +32,8 @@ function palm(hand: Detection, width: number, height: number): Palm | null {
     hand.score < 0.55 ||
     hand.score > 1 ||
     ![...hand.points, ...hand.world].every((p) => [p.x, p.y, p.z].every(Number.isFinite)) ||
+    // Wrist and knuckles anchor the axes even if several fingertips graze the frame border.
     !palmIds.every((i) => inImage(hand.points[i]!)) ||
-    hand.points.filter((p) => !inImage(p)).length > 3 ||
     hand.points.some((p) => p.x < -0.06 || p.x > 1.06 || p.y < -0.06 || p.y > 1.06)
   )
     return null;
