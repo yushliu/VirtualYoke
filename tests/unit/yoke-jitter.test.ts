@@ -32,7 +32,7 @@ for (const pattern of ['alternating', 'random', 'waves']) {
     expect(profile).toBeDefined();
     const signal = new YokeSignal(), output = new YokeFilter(), reference = new YokeFilter();
     // Both paths get the same poses, timestamps, calibration and downstream actuator filter.
-    reference.resumeFrom({ pitch: 0, roll: 0 }, time - 50);
+    reference.update({ pitch: 0, roll: 0 }, time - 50);
     function hold(offset: number, angle: number) {
       const pitch: number[] = [], roll: number[] = [], directPitch: number[] = [];
       for (let i = 0; i < 180; i++) {
@@ -44,7 +44,7 @@ for (const pattern of ['alternating', 'random', 'waves']) {
         }
         time += intervals[i % 4]!;
       }
-      expect(output.state).toBe('ENGAGED');
+      expect(output.poll(time).state).toBe('ENGAGED');
       return { pitch, roll, directPitch };
     }
     const neutral = hold(0, 0), partial = hold(0.27, 0.22), full = hold(0.36, 0.48), release = hold(0, 0);

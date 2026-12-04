@@ -22,7 +22,8 @@ export interface Axes {
   roll: number;
   pitch: number;
 }
-export const hasNeutralTilt = (input: Axes) => Math.abs(input.roll) <= 0.12;
+const holdMs = 120;
+const fadeEndMs = 350;
 
 export const steps = ['neutral', 'up', 'down', 'left', 'right'] as const;
 type Step = (typeof steps)[number];
@@ -85,7 +86,7 @@ export class YokeSignal {
     if (!Number.isFinite(t) || t <= this.last) return null;
     const dt = Math.min(120, t - this.last);
     const measurement = profile && pose ? relative(profile.neutral, pose) : null;
-    if (profile !== this.profile || t - this.last > 120 || !measurement || !(measurement.quality > 0)) {
+    if (profile !== this.profile || t - this.last >= fadeEndMs || !measurement || !(measurement.quality > 0)) {
       this.samples = [];
       this.vertical = this.angle = 0;
     }
@@ -298,48 +299,47 @@ export class Calibration {
   }
 }
 
+// Every valid pose is a new control target, including centered and opposite poses.
 export class YokeFilter {
-  private last = -Infinity;
-  private stableSince: number | undefined;
+  private lastSample = -Infinity;
   private lastValid = -Infinity;
-  value: Axes = { roll: 0, pitch: 0 };
-  state: 'ENGAGED' | 'REACQUIRE' | 'GRACE' = 'REACQUIRE';
-  resumeFrom(value: Axes, timestamp: number) {
-    this.value = { ...value };
-    this.last = this.lastValid = timestamp;
-    this.state = 'ENGAGED';
+  private held: Axes = { roll: 0, pitch: 0 };
+
+  poll(now: number) {
+    const age = this.lastValid === -Infinity ? Infinity : now - this.lastValid;
+    const gain = Math.max(0, Math.min(1, (fadeEndMs - age) / (fadeEndMs - holdMs)));
+    const state = this.lastValid === -Infinity ? 'AWAITING_FIRST_HAND'
+      : gain === 0 ? 'WAITING_FOR_HAND'
+      : this.lastSample > this.lastValid || age > holdMs ? 'GRACE' : 'ENGAGED';
+    return {
+      roll: gain ? this.held.roll * gain : 0,
+      pitch: gain ? this.held.pitch * gain : 0,
+      gain,
+      state,
+      stamp: state === 'ENGAGED' ? this.lastValid : -Infinity,
+    };
   }
-  update(input: Axes | null, t: number): Axes {
-    if (!Number.isFinite(t) || t <= this.last) return this.value;
-    const dt = (t - this.last) / 1000;
-    this.last = t;
-    if (t - this.lastValid > 120) {
-      this.state = 'REACQUIRE';
-      this.stableSince = undefined;
-      this.value = { roll: 0, pitch: 0 };
+
+  update(input: Axes | null, stamp: number) {
+    if (!Number.isFinite(stamp) || stamp <= this.lastSample) return this.poll(this.lastSample);
+    const previous = this.poll(stamp);
+    this.lastSample = stamp;
+    if (!input || !Number.isFinite(input.roll) || !Number.isFinite(input.pitch)) return this.poll(stamp);
+    if (Number.isFinite(this.lastValid)) {
+      const elapsed = stamp - this.lastValid;
+      // Resume from the command actually reaching the simulator. After a full fade,
+      // limit the first correction to one nominal frame even if the camera was gone for seconds.
+      const dt = (elapsed >= fadeEndMs ? 1000 / 30 : Math.min(elapsed, holdMs)) / 1000;
+      const smooth = (target: number, applied: number) => {
+        const change = (target - applied) * (1 - Math.exp(-dt / 0.1));
+        return applied + Math.max(-4 * dt, Math.min(4 * dt, change));
+      };
+      this.held = {
+        roll: smooth(normalizedAxis(input.roll, 1, 0.08), previous.roll),
+        pitch: smooth(clamp(input.pitch), previous.pitch),
+      };
     }
-    if (!input || !Number.isFinite(input.roll) || !Number.isFinite(input.pitch)) {
-      this.stableSince = undefined;
-      if (this.state === 'ENGAGED') this.state = 'GRACE';
-      return this.value;
-    }
-    this.lastValid = t;
-    if (this.state === 'REACQUIRE') {
-      if (!hasNeutralTilt(input)) this.stableSince = undefined;
-      else this.stableSince ??= t;
-      if (this.stableSince === undefined || t - this.stableSince < 300) return this.value;
-      this.state = 'ENGAGED';
-      return this.value;
-    }
-    this.state = 'ENGAGED';
-    const smooth = (target: number, previous: number) => {
-      const change = (target - previous) * (1 - Math.exp(-dt / 0.1));
-      return previous + Math.max(-4 * dt, Math.min(4 * dt, change));
-    };
-    this.value = {
-      roll: smooth(normalizedAxis(input.roll, 1, 0.08), this.value.roll),
-      pitch: smooth(clamp(input.pitch), this.value.pitch),
-    };
-    return this.value;
+    this.lastValid = stamp;
+    return this.poll(stamp);
   }
 }

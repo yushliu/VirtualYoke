@@ -363,7 +363,52 @@ test('noisy webcam holds calibrate and the applied elevator stays steady until t
   expect(parseInt((await page.locator('#elevator').textContent())!)).toBeLessThan(-55);
 });
 
-test('real worker continues tracking on the start page after automatic setup', async ({ page, context }) => {
+test('keeps steering and pitching through repeated centering, missed detections and slow camera frames', async ({ page, context }) => {
+  await context.grantPermissions(['camera']);
+  await page.clock.install();
+  await installSyntheticHands(page);
+  await page.goto('./');
+  await page.locator('#yoke-enable').click();
+  await expect(page.locator('#yoke-stage')).toHaveText('正在识别');
+  await page.clock.runFor(1000);
+  const pose = (height: number, tilt: number) => page.evaluate(([h, a]) =>
+    Reflect.get(window, 'setPose')(h, a, false), [height, tilt]);
+  for (const [height, tilt] of [[0, 0], [0.12, 0], [-0.12, 0], [0, 0.45], [0, -0.45]] as const) {
+    await pose(height, tilt);
+    await page.clock.runFor(2500);
+  }
+  await page.locator('#toggle').click();
+  const rudder = page.locator('#rudder'), elevator = page.locator('#elevator');
+  for (const interval of [33, 160, 200]) {
+    await page.evaluate(ms => Reflect.get(window, 'setFrameInterval')(ms), interval);
+    await pose(0, -0.45);
+    await page.clock.runFor(1400);
+    expect(parseInt(await rudder.innerText())).toBeGreaterThan(22);
+    await expect(page.locator('#yoke-turn')).toHaveText('右转');
+    await pose(0, 0);
+    await page.clock.runFor(1400);
+    await expect(rudder).toHaveText('0%');
+    await expect(page.locator('#yoke-turn')).toHaveText('转向回正');
+    await page.evaluate(() => Reflect.get(window, 'setLeftVisible')(false));
+    await page.clock.runFor(interval === 200 ? 800 : 210);
+    await pose(0, 0.45);
+    await page.clock.runFor(1400);
+    expect(parseInt(await rudder.innerText())).toBeLessThan(-22);
+    await expect(page.locator('#yoke-turn')).toHaveText('左转');
+    await pose(0.31, 0);
+    await page.clock.runFor(1400);
+    expect(parseInt(await elevator.innerText())).toBeGreaterThan(40);
+    await pose(-0.31, 0);
+    await page.clock.runFor(1400);
+    expect(parseInt(await elevator.innerText())).toBeLessThan(-40);
+    await pose(0, 0);
+    await page.clock.runFor(1400);
+    await expect(elevator).toHaveText('0%');
+    await expect(page.locator('#status')).toHaveText('仿真运行中');
+  }
+});
+
+test('real worker keeps tracking across setup, start and successive flight inputs', async ({ page, context }) => {
   test.setTimeout(60000);
   await context.grantPermissions(['camera']);
   await installSyntheticHands(page, true);
@@ -385,6 +430,20 @@ test('real worker continues tracking on the start page after automatic setup', a
   await expect(page.locator('#yoke-stage')).toHaveText('左手设定完成');
   await expect(page.locator('#tick')).toHaveText('0');
   await page.locator('#toggle').click();
+  await expect(page.locator('#status')).toHaveText('仿真运行中');
+  const pose = (height: number, tilt: number) => page.evaluate(([h, a]) =>
+    Reflect.get(window, 'setPose')(h, a, false), [height, tilt]);
+  const rudder = page.locator('#rudder'), elevator = page.locator('#elevator');
+  await pose(0, -0.18);
+  await expect.poll(async () => parseInt(await rudder.innerText())).toBeGreaterThan(20);
+  await pose(0, 0);
+  await expect(rudder).toHaveText('0%');
+  await pose(0, 0.18);
+  await expect.poll(async () => parseInt(await rudder.innerText())).toBeLessThan(-20);
+  await pose(0.30, 0);
+  await expect.poll(async () => parseInt(await elevator.innerText())).toBeGreaterThan(35);
+  await pose(-0.30, 0);
+  await expect.poll(async () => parseInt(await elevator.innerText())).toBeLessThan(-35);
   await expect(page.locator('#status')).toHaveText('仿真运行中');
   await page.locator('#yoke-off').click();
 });

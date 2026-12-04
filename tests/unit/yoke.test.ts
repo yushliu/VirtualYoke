@@ -215,13 +215,15 @@ describe('T31 timestamped yoke filter', () => {
   it('engages from neutral, ignores late frames and limits slew across irregular intervals', () => {
     const f = new YokeFilter();
     for (const t of [0, 40, 110, 195, 250, 310]) f.update({ roll: 0, pitch: 0 }, t);
-    expect(f.state).toBe('ENGAGED');
+    expect(f.poll(310).state).toBe('ENGAGED');
     const a = f.update({ roll: 1, pitch: 1 }, 332);
     expect(a.pitch).toBeCloseTo(0.088);
     expect(f.update({ roll: -1, pitch: -1 }, 320)).toEqual(a);
     expect(f.update({ roll: 0.05, pitch: -0.04 }, 390).pitch).toBeLessThan(a.pitch);
     f.update(null, 600);
-    expect(f.update({ roll: 1, pitch: 1 }, 1400)).toEqual({ roll: 0, pitch: 0 });
-    expect(f.state).toBe('REACQUIRE');
+    const returned = f.update({ roll: 1, pitch: 1 }, 1400);
+    expect(returned.state).toBe('ENGAGED');
+    expect(returned.pitch).toBeGreaterThan(0);
+    expect(returned.pitch).toBeLessThan(0.14);
   });
 });

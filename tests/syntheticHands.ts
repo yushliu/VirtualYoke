@@ -1,11 +1,12 @@
 import type { Page } from '@playwright/test';
 export async function installSyntheticHands(page: Page, keepRealInference = false) {
   await page.addInitScript((keepWorker) => {
-    let heightOffset = 0, leftSize = 1, leftXOffset = 0,
+    let frameIntervalMs = 33, heightOffset = 0, leftSize = 1, leftXOffset = 0,
       angleCenter = 0,
       heightJitter = 0, angleJitter = 0, frame = 0,
       single = true, leftVisible = true, rightOffset = 0, rightAngle = 0;
     Object.assign(window, {
+      setFrameInterval: (ms: number) => { frameIntervalMs = ms; },
       setLeftVisible: (visible: boolean) => { leftVisible = visible; },
       setRightPose: (offset: number, angle: number) => { rightOffset = offset; rightAngle = angle; },
       setLeftXOffset: (x: number) => { leftXOffset = x; },
@@ -86,7 +87,7 @@ export async function installSyntheticHands(page: Page, keepRealInference = fals
       createImageBitmap: async () => ({ close: () => {} }),
     });
     HTMLVideoElement.prototype.requestVideoFrameCallback = function (cb) {
-      return window.setTimeout(() => cb(performance.now(), {} as VideoFrameCallbackMetadata), 33);
+      return window.setTimeout(() => cb(performance.now(), {} as VideoFrameCallbackMetadata), frameIntervalMs);
     };
     HTMLVideoElement.prototype.cancelVideoFrameCallback = clearTimeout;
   }, keepRealInference);

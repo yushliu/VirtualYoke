@@ -19,11 +19,16 @@ it('T34 loss holds 120 ms, fades by 350 ms and stays neutral indefinitely withou
     expect(t.poll(time)).toMatchObject({ roll: 0, pitch: 0, gain: 0, state: 'WAITING_FOR_HAND', stamp: -Infinity });
     expect(t.active).toBe(true);
   }
-  // Even the pre-loss command cannot take over immediately after a long absence.
+  // Old observations cannot restore authority. A genuinely new pose blends up from zero.
+  t.sample({ roll: 1, pitch: -1 }, 610);
+  expect(t.poll(60600).gain).toBe(0);
   t.sample({ roll: 1, pitch: -1 }, 60630);
-  expect(t.poll(60630).gain).toBe(0);
+  expect(t.poll(60630).roll).toBeGreaterThan(0);
+  expect(t.poll(60630).roll).toBeLessThan(0.14);
   for (let ms = 60660; ms <= 60960; ms += 30) t.sample(neutral, ms);
-  expect(t.poll(60960)).toMatchObject({ state: 'ENGAGED', pitch: 0, roll: 0 });
+  expect(t.poll(60960).state).toBe('ENGAGED');
+  expect(Math.abs(t.poll(60960).pitch)).toBeLessThan(0.01);
+  expect(Math.abs(t.poll(60960).roll)).toBeLessThan(0.01);
 });
 it('T35 keeps a continuously tracked left hand engaged beyond three seconds', () => {
   const t = engaged();
@@ -51,14 +56,16 @@ it('T31/T34 distinguishes inference delivery latency from lost acquisition frame
   expect(t.poll(1200).state).toBe('WAITING_FOR_HAND');
 });
 
-it('T34 a fresh matching pose returning at 250 ms can complete brief regrip confirmation', () => {
+it('T34 blends a new opposite pose from the decayed command after a 250 ms gap', () => {
   const t = engaged();
-  t.poll(790);
-  for (const ms of [850, 900, 950]) t.sample({ roll: 1, pitch: -1 }, ms);
-  const result = t.poll(951);
-  expect(result.state).toBe('ENGAGED');
-  expect(result.roll).toBeGreaterThan(0);
-  expect(result.roll).toBeLessThanOrEqual(0.2);
+  const before = t.poll(850);
+  t.sample({ roll: -1, pitch: 1 }, 850);
+  const returned = t.poll(850);
+  expect(returned.state).toBe('ENGAGED');
+  expect(returned.roll).toBeLessThan(before.roll);
+  expect(before.roll - returned.roll).toBeLessThanOrEqual(0.48 + 1e-9);
+  for (const stamp of [900, 950, 1000]) t.sample({ roll: -1, pitch: 1 }, stamp);
+  expect(t.poll(1000).roll).toBeLessThan(-0.5);
 });
 
 it('T36 a manual pause while the hand is absent still requires explicit start', () => {
@@ -90,7 +97,7 @@ it('T36 starts without a hand and blends from zero using the first fresh left-ha
   expect(tracking.poll(1400).roll).toBeGreaterThan(0.5);
 });
 
-it('preserves a matching brief regrip and blends to the returning frame zone after prolonged loss', () => {
+it('tracks a matching brief regrip and blends directly to the next frame zone', () => {
   const tracking = new FlightTracking();
   tracking.resume(299);
   tracking.sample(neutral, 300);
@@ -100,7 +107,23 @@ it('preserves a matching brief regrip and blends to the returning frame zone aft
   expect(tracking.poll(850).state).toBe('ENGAGED');
   tracking.sample(null, 875);
   for (let t = 900; t <= 1200; t += 25) tracking.sample({ roll: 0, pitch: -1 }, t);
-  expect(tracking.poll(1200)).toMatchObject({ state: 'ENGAGED', pitch: 0 });
+  expect(tracking.poll(1200).state).toBe('ENGAGED');
+  expect(tracking.poll(1200).pitch).toBeLessThan(-0.55);
   for (let t = 1225; t <= 1700; t += 25) tracking.sample({ roll: 0, pitch: -1 }, t);
   expect(tracking.poll(1700).pitch).toBeLessThan(-0.9);
+});
+
+it('keeps reading new directions after centering with a missed frame and sparse valid camera frames', () => {
+  const tracking = engaged();
+  // A right turn has already been applied. The camera misses a frame while the wrist passes center.
+  tracking.sample(null, 640);
+  tracking.sample(neutral, 700);
+  let t = 700;
+  for (const pose of [{ roll: -1, pitch: 0 }, neutral, { roll: 0, pitch: 1 }, neutral, { roll: 0, pitch: -1 }]) {
+    for (let i = 0; i < 6; i++) tracking.sample(pose, t += 160);
+    const out = tracking.poll(t);
+    expect(out.state).toBe('ENGAGED');
+    expect(Math.abs(out.roll - pose.roll)).toBeLessThan(0.15);
+    expect(Math.abs(out.pitch - pose.pitch)).toBeLessThan(0.15);
+  }
 });

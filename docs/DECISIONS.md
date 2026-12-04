@@ -24,7 +24,7 @@ Revision 1.0. Confirmed product decisions reflect the discussion; engineering de
 | E03 | Actual 256 km world with seed regeneration, bounded LOD, Low/Medium/High | Profile chunk budgets and draw distance; do not reduce world size without approval |
 | E04 | Reference keys W/S, A/D, Q/E, R/F, B, G, M, P, 1/2; V AI switch, Esc pause | Reference README explicitly states W down/S up; use this despite less-specific/contrary build-plan wording. Check browser focus and accessibility |
 | E05 | AI model via MediaPipe Hand Landmarker, up to 2 detections, physical left drives axes, CPU/GPU worker feasibility, fixed vertical frame zones for pitch | Highest-risk feasibility gate; no absolute metric depth claim. Ask user before any alternate gesture mapping |
-| E06 | 120 ms hold, neutral by 350 ms, simulation continues throughout left-hand loss, automatic neutral regrip | Human tests; tune with evidence and approval if behavioral boundary changes |
+| E06 | 120 ms hold, neutral by 350 ms, simulation continues throughout left-hand loss, automatic regrip at current left-hand tilt | Human tests; tune with evidence and approval if behavioral boundary changes |
 | E07 | Default AI *preference* only; actual mode waits for permission/neutral/calibration; respect saved OFF | Browser camera privacy; no auto-engage or silent fallback in air |
 | E08 | Live compact/expanded map, pan/zoom/follow; manual pause only | Test full-screen map input focus and tracking loss; not real geographic map |
 | E09 | Simplified force and rate/torque model, forgiving stall and coordinated yaw, no altitude/heading hold | Tune aerodynamics and contact with headless and keyboard tests; log actual config |
@@ -83,6 +83,10 @@ The owner requested the integrated simulator and chose to receive the local buil
 ## 画面三区控制俯仰 · 2026-12-03
 
 操作者提出将镜头中央约三分之一到一半作为俯仰中立区。现取中央 40%，上、下各留 30%。左手腕越过横线后逐渐增加同方向的升降舵量，在距顶部 16% 或 84% 的位置达到满量。设定与飞行预览显示同一组分界线，按实际视频帧定位。开始、手动继续和离镜接回都使用固定分区。原来的个人上下校准动作保留，供确认方向及估计抖动。腕与掌根在镜头内时允许多根指尖轻微越界，以便在上区维持输入。[手势规格](GESTURE_SPEC.md)
+
+## 回正后连续换向 · 2026-12-03
+
+右转后在回正时漏掉一个观测，随后即使持续收到左手姿势，旧版也可能停在等待接回状态。飞行控制改为逐个接收有效左手姿势，使用当前已输出的舵量平滑过渡到新方向。左手回正、反向和跨俯仰区都沿用同一套计算。缺少有效观测时方向保持最多 120 ms，至 350 ms 回中。再次收到有效观测即可接续操纵。镜头旁显示左转、转向回正或右转。[连续动作回归](../tests/ai-flight/production.spec.ts)
 
 ## Release blockers / open questions
 

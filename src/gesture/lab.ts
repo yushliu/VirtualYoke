@@ -143,14 +143,14 @@ function sample(s: Sample) {
     '左手握持分数  ' + fmt(obs.left?.grip),
     '滚转  原始 ' + fmt(raw?.roll) + '  滤波 ' + fmt(filtered.roll),
     '俯仰  原始 ' + fmt(raw?.pitch) + '  滤波 ' + fmt(filtered.pitch),
-    '掌形一致性 ' + fmt(raw?.quality) + '  ' + (cal.profile ? filter.state : 'CALIBRATING'),
+    '掌形一致性 ' + fmt(raw?.quality) + '  ' + (cal.profile ? filtered.state : 'CALIBRATING'),
     obs.reason || (cal.profile && !raw ? '左手掌朝向偏离中立位' : '左手有效'),
   ].join('\n');
   if (trialStart) {
     const elapsed = s.timestamp - trialStart;
     if (labels[index] === 'regrip') {
       if (elapsed >= 0 && elapsed < prepareMs && obs.left && !obs.pose) releaseSeen = true;
-      if (releaseSeen && recovery === null && elapsed >= prepareMs && filter.state === 'ENGAGED')
+      if (releaseSeen && recovery === null && elapsed >= prepareMs && filtered.state === 'ENGAGED')
         recovery = elapsed - prepareMs;
     }
     const halfMs = isVertical(index) ? settleMs : 0;
@@ -169,7 +169,7 @@ function sample(s: Sample) {
         t: s.timestamp,
         visible: !!obs.left,
         grip: !!obs.pose,
-        engaged: filter.state === 'ENGAGED',
+        engaged: filtered.state === 'ENGAGED',
         axes: raw ? filtered : null,
       });
   }
@@ -197,7 +197,6 @@ function tick() {
     buttons();
   }
   if (latest && now - latest.timestamp > 350) {
-    filter.update(null, now);
     readout.textContent = '等待新画面 · 左手信号过期';
     ctx.clearRect(0, 0, width, height);
   }

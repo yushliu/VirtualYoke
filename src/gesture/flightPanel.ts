@@ -25,6 +25,7 @@ export function flightPanel(signal: AbortSignal, hooks: Hooks) {
     message = element('yoke-message'),
     stage = element('yoke-stage'),
     zone = element('yoke-pitch-zone'),
+    turn = element('yoke-turn'),
     retry = btn('yoke-capture'),
     enable = btn('yoke-enable'),
     off = btn('yoke-off');
@@ -97,21 +98,29 @@ export function flightPanel(signal: AbortSignal, hooks: Hooks) {
       display();
     }
     const out = tracking.poll(now);
+    turn.hidden = out.state !== 'ENGAGED' && out.state !== 'GRACE';
+    if (!turn.hidden) {
+      const direction = out.roll > 0.08 ? '右转' : out.roll < -0.08 ? '左转' : '转向回正';
+      if (turn.textContent !== direction) turn.textContent = direction;
+    }
     if (!tracking.active) {
       previousState = '';
       if (cal.profile) {
         phase('左手设定完成');
         status('点击开始或继续，也可以按 P。');
       }
-    } else if (out.state !== previousState) {
-      previousState = out.state;
+    } else {
+      // A short gap already fades the axes. Keep the status steady between slower camera frames.
+      const state = out.state === 'GRACE' ? 'ENGAGED' : out.state;
+      if (state === previousState) return out;
+      previousState = state;
       const names: Record<string, string> = {
         AWAITING_FIRST_HAND: '飞行已开始。左手入镜即可操纵。',
-        ENGAGED: '左手控制中', GRACE: '追踪中断，方向回中',
-        WAITING_FOR_HAND: '飞行继续，方向已回中。左手入镜后轻握并摆正手腕，即可接回操纵。',
+        ENGAGED: '左手控制中',
+        WAITING_FOR_HAND: '飞行继续，方向已回中。左手入镜并轻握，即可接着操纵。',
       };
       phase('左手操纵盘');
-      status(names[out.state] ?? out.state);
+      status(names[state] ?? state);
       hooks.mark(message.textContent!);
     }
     return out;
