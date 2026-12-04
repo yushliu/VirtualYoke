@@ -15,7 +15,7 @@ interface Palm {
   theta: number;
   x: number;
   y: number;
-  scale: number;
+  wristHeight: number;
   shape: number;
   grip: number;
   score: number;
@@ -66,7 +66,7 @@ function palm(hand: Detection, width: number, height: number): Palm | null {
     theta: Math.atan2(-dx, dy),
     x: median(palmIds.map((i) => pt[i]!.x)),
     y: median(palmIds.map((i) => pt[i]!.y)),
-    scale,
+    wristHeight: 1 - hand.points[0]!.y,
     shape: d(5, 17) / d(0, 9),
     grip: median(bends),
     score: hand.score,
@@ -113,13 +113,15 @@ export class LeftHandTracker {
     if (!this.identified) reason = '请举起左手';
     else if (candidates.length > 1) reason = '左手身份有歧义';
     else if (!left) reason = '请让左手的手腕和指根都在画面里';
+    // Height is a command axis. Allow a quick move between endpoints plus ordinary vertical jitter.
     else if (this.previous && t - this.previous.t < 200 &&
-      Math.hypot(left.x - this.previous.left.x, left.y - this.previous.left.y) > width * 0.17)
+      (Math.abs(left.x - this.previous.left.x) > width * 0.17 ||
+       Math.abs(left.y - this.previous.left.y) > height * 0.65))
       reason = '左手位置跳变';
     else {
       this.previous = { left, t };
       if (left.grip < 0.25) reason = '请轻轻弯曲左手手指';
-      else pose = { theta: left.theta, scale: left.scale, shape: left.shape, confidence: Math.min(left.score, left.grip) };
+      else pose = { theta: left.theta, wristHeight: left.wristHeight, shape: left.shape, confidence: Math.min(left.score, left.grip) };
     }
     return { left, pose, reason, detection };
   }

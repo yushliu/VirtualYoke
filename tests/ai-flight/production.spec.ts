@@ -48,21 +48,21 @@ test('T32–T36 production calibration, exclusive controls, independent right-ha
   await expect(panel).toHaveAttribute('data-step', 'neutral');
   const pose = (s: number, a: number, one = true) =>
     page.evaluate(([s, a, one]) => Reflect.get(window, 'setPose')(s, a, one), [s, a, one]);
-  for (const [scale, angle, ms] of [
-    [1, 0, 4300],
-    [0.99, 0, 3300],
-    [1.23, 0, 3300],
-    [1, 0.5, 3300],
-    [1, -0.5, 3300],
+  for (const [offset, angle, ms] of [
+    [0, 0, 4300],
+    [0.01, 0, 3300],
+    [-0.23, 0, 3300],
+    [0, 0.5, 3300],
+    [0, -0.5, 3300],
   ] as const) {
-    await pose(scale, angle);
+    await pose(offset, angle);
     await page.clock.runFor(ms);
-    if (scale === 0.99) {
+    if (offset === 0.01) {
       await expect(page.locator('#yoke-message')).toContainText('目标 2%');
-      await pose(0.95, 0.16);
+      await pose(0.05, 0.16);
       await page.clock.runFor(1400);
-      await expect(panel).toHaveAttribute('data-step', 'push');
-      await expect(page.locator('#guide-view')).toHaveText('侧面');
+      await expect(panel).toHaveAttribute('data-step', 'down');
+      await expect(page.locator('#guide-view')).toHaveText('镜像正面');
     }
   }
   await expect(page.locator('#scene')).toBeVisible();
@@ -70,7 +70,7 @@ test('T32–T36 production calibration, exclusive controls, independent right-ha
   await expect(page.locator('#guide-motion')).toBeHidden();
   await expect(page.locator('#notice')).toContainText('左手设定完成');
   await expect(page.locator('#toggle')).toBeDisabled();
-  await pose(1, 0);
+  await pose(0, 0);
   await page.clock.runFor(450);
   await page.locator('#toggle').click();
   await page.locator('#scene').focus();
@@ -84,12 +84,12 @@ test('T32–T36 production calibration, exclusive controls, independent right-ha
   await expect(page.locator('#power')).toHaveText('100%');
   await expect(page.locator('#elevator')).toHaveText('0%');
   await expect(page.locator('#rudder')).toHaveText('0%');
-  await pose(0.8, -0.5);
+  await pose(0.2, -0.5);
   await page.clock.runFor(500);
   await expect(page.locator('#elevator')).toHaveText(/9[0-9]%|100%/);
   await expect(page.locator('#rudder')).toHaveText(/4[0-5]%/);
   await expect(page.locator('#aileron')).toHaveText('0%');
-  await pose(0.975, -0.26);
+  await pose(0.025, -0.26);
   await page.clock.runFor(800);
   const halfPitch = await page.locator('#elevator').innerText();
   const halfTurn = await page.locator('#rudder').innerText();
@@ -97,19 +97,22 @@ test('T32–T36 production calibration, exclusive controls, independent right-ha
   expect(parseInt(halfPitch)).toBeLessThan(80);
   expect(parseInt(halfTurn)).toBeGreaterThan(5);
   expect(parseInt(halfTurn)).toBeLessThan(40);
-  await pose(0.975, -0.26, false);
-  await page.evaluate(() => Reflect.get(window, 'setRightPose')(1.25, 0.65));
+  await page.evaluate(() => Reflect.get(window, 'setLeftSize')(1.3));
+  await page.clock.runFor(500);
+  await expect(page.locator('#elevator')).toHaveText(halfPitch);
+  await pose(0.025, -0.26, false);
+  await page.evaluate(() => Reflect.get(window, 'setRightPose')(-0.25, 0.65));
   await page.keyboard.down('b');
   await page.clock.runFor(600);
   await expect(page.locator('#brake')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('#elevator')).toHaveText(halfPitch);
   await expect(page.locator('#rudder')).toHaveText(halfTurn);
   await page.keyboard.up('b');
-  await pose(0.8, -0.5, false);
+  await pose(0.2, -0.5, false);
   await page.clock.runFor(400);
   await expect(page.locator('#elevator')).toHaveText(/9[0-9]%|100%/);
   await expect(page.locator('#rudder')).toHaveText(/4[0-5]%/);
-  await pose(0.8, -0.5, true);
+  await pose(0.2, -0.5, true);
   await page.keyboard.down('f');
   await page.clock.runFor(3500);
   await page.keyboard.up('f');
@@ -117,16 +120,16 @@ test('T32–T36 production calibration, exclusive controls, independent right-ha
   await expect(page.locator('#elevator')).toHaveText(/9[0-9]%|100%/);
   const power = await page.locator('#power').textContent();
   expect(parseInt(power!)).toBeLessThan(100);
-  await pose(0.8, -0.5, false);
+  await pose(0.2, -0.5, false);
   await page.evaluate(() => Reflect.get(window, 'setLeftVisible')(false));
   await page.clock.runFor(600);
   await expect(page.locator('#status')).toHaveText('已暂停');
   const tick = await page.locator('#tick').textContent();
-  await pose(0.8, -0.5);
+  await pose(0.2, -0.5);
   await page.clock.runFor(500);
   await page.keyboard.press('p');
   await expect(page.locator('#tick')).toHaveText(tick!);
-  await pose(1, 0);
+  await pose(0, 0);
   await page.clock.runFor(500);
   await expect(page.locator('#toggle')).toBeEnabled();
   await expect(page.locator('#tick')).toHaveText(tick!);
@@ -152,8 +155,8 @@ test('setup draws each visible hand while only the left hand can identify or com
   await page.clock.install();
   await installSyntheticHands(page);
   await page.goto('./');
-  const pose = (scale: number, one: boolean) => page.evaluate(([s, one]) =>
-    Reflect.get(window, 'setPose')(s, 0, one), [scale, one]);
+  const pose = (offset: number, one: boolean) => page.evaluate(([s, one]) =>
+    Reflect.get(window, 'setPose')(s, 0, one), [offset, one]);
   const hideLeft = () => page.evaluate(() => Reflect.get(window, 'setLeftVisible')(false));
   const handsInPreview = () => page.locator('#yoke-hands').evaluate((canvas: HTMLCanvasElement) => {
     const { width, height } = canvas;
@@ -165,7 +168,7 @@ test('setup draws each visible hand while only the left hand can identify or com
     // CSS mirrors the raw canvas. The subject's left occupies the right half of its buffer.
     return { left: painted[1]! > 30, right: painted[0]! > 30 };
   });
-  await pose(1, false);
+  await pose(0, false);
   await hideLeft();
   await page.locator('#yoke-enable').click();
   await expect(page.locator('#yoke-stage')).toHaveText('正在识别');
@@ -173,20 +176,23 @@ test('setup draws each visible hand while only the left hand can identify or com
   const panel = page.locator('#yoke-panel');
   await expect(panel).toHaveAttribute('data-step', 'identify');
   expect(await handsInPreview()).toEqual({ left: false, right: true });
-  await pose(1, false);
+  await pose(0, false);
   await page.clock.runFor(2800);
-  await expect(panel).toHaveAttribute('data-step', 'pull');
+  await expect(panel).toHaveAttribute('data-step', 'up');
   expect(await handsInPreview()).toEqual({ left: true, right: true });
-  await page.evaluate(() => Reflect.get(window, 'setRightPose')(0.7, -0.65));
+  await page.evaluate(() => {
+    Reflect.get(window, 'setRightPose')(0.25, -0.65);
+    Reflect.get(window, 'setLeftSize')(0.75);
+  });
   await page.clock.runFor(2200);
-  await expect(panel).toHaveAttribute('data-step', 'pull');
-  await pose(0.85, true);
+  await expect(panel).toHaveAttribute('data-step', 'up');
+  await pose(0.15, true);
   await page.clock.runFor(1400);
   expect(await handsInPreview()).toEqual({ left: true, right: false });
-  await expect(panel).toHaveAttribute('data-step', 'push');
+  await expect(panel).toHaveAttribute('data-step', 'down');
 });
 
-test('full-page guide accepts a late small pull without clicking retry and can be cancelled on a narrow screen', async ({ page, context }, info) => {
+test('full-page guide accepts a late small lift without clicking retry and can be cancelled on a narrow screen', async ({ page, context }, info) => {
   await context.grantPermissions(['camera']);
   await page.clock.install();
   await installSyntheticHands(page);
@@ -195,15 +201,15 @@ test('full-page guide accepts a late small pull without clicking retry and can b
   const panel = page.locator('#yoke-panel'), motion = page.locator('#guide-motion');
   await expect(page.locator('#yoke-stage')).toHaveText('正在识别');
   await page.clock.runFor(1000);
-  await page.evaluate(() => Reflect.get(window, 'setPose')(1, 0, false));
+  await page.evaluate(() => Reflect.get(window, 'setPose')(0, 0, false));
   await page.clock.runFor(4100);
-  await expect(panel).toHaveAttribute('data-step', 'pull');
-  await expect(page.locator('#guide-title')).toHaveText('左手向胸前收');
+  await expect(panel).toHaveAttribute('data-step', 'up');
+  await expect(page.locator('#guide-title')).toHaveText('抬高左手');
   const image = () => motion.evaluate((c: HTMLCanvasElement) => c.toDataURL());
   const before = await image();
   await page.clock.runFor(900);
   expect(await image()).not.toBe(before);
-  await page.screenshot({ path: info.outputPath('pull-guide.png') });
+  await page.screenshot({ path: info.outputPath('up-guide.png') });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.setViewportSize({ width: 390, height: 730 });
   await page.clock.runFor(80);
@@ -218,9 +224,9 @@ test('full-page guide accepts a late small pull without clicking retry and can b
   await expect(page.locator('#yoke-capture')).toHaveText('重采这一步');
   await expect(page.locator('#yoke-capture')).toBeVisible();
   await expect(page.locator('#yoke-stage')).toHaveText('继续采集');
-  await page.evaluate(() => Reflect.get(window, 'setPose')(0.975, 0, false));
+  await page.evaluate(() => Reflect.get(window, 'setPose')(0.025, 0, false));
   await page.clock.runFor(2500);
-  await expect(panel).toHaveAttribute('data-step', 'push');
+  await expect(panel).toHaveAttribute('data-step', 'down');
   await page.keyboard.press('Escape');
   await expect(page.locator('#scene')).toBeVisible();
   await expect(page.locator('#yoke-enable')).toBeFocused();
@@ -238,25 +244,27 @@ test('noisy webcam holds calibrate and the applied elevator stays steady until t
   await page.clock.runFor(900);
   await page.evaluate(() => Reflect.get(window, 'setJitter')(0.10, 0.09));
   const pose = (s: number, a: number) => page.evaluate(([s, a]) => Reflect.get(window, 'setPose')(s, a, false), [s, a]);
-  for (const [step, scale, angle] of [
-    ['neutral', 1, 0], ['pull', 0.82, 0], ['push', 1.18, 0],
-    ['left', 1, 0.45], ['right', 1, -0.45],
+  for (const [step, offset, angle] of [
+    ['neutral', 0, 0], ['up', 0.18, 0], ['down', -0.18, 0],
+    ['left', 0, 0.45], ['right', 0, -0.45],
   ] as const) {
     await expect(page.locator('#yoke-panel')).toHaveAttribute('data-step', step);
-    await pose(scale, angle);
+    await pose(offset, angle);
     await page.clock.runFor(3000);
   }
-  await pose(1, 0);
+  await pose(0, 0);
   await page.clock.runFor(1800);
   await page.locator('#toggle').click();
   await page.clock.runFor(800);
   await expect(page.locator('#elevator')).toHaveText('0%');
   await expect(page.locator('#rudder')).toHaveText('0%');
-  await pose(0.88, 0);
+  await pose(0.12, 0);
   await page.clock.runFor(1800);
+  await expect(page.locator('#status')).toHaveText('仿真运行中');
   expect(parseInt((await page.locator('#elevator').textContent())!)).toBeGreaterThan(35);
-  await pose(1.15, 0);
+  await pose(-0.15, 0);
   await page.clock.runFor(1800);
+  await expect(page.locator('#status')).toHaveText('仿真运行中');
   expect(parseInt((await page.locator('#elevator').textContent())!)).toBeLessThan(-55);
 });
 
@@ -266,15 +274,15 @@ test('real worker continues tracking on the start page after automatic setup', a
   await installSyntheticHands(page, true);
   await page.goto('./');
   await page.locator('#yoke-enable').click();
-  for (const [step, scale, angle] of [
-    ['neutral', 1, 0], ['pull', 0.975, 0.12], ['push', 1.025, 0],
-    ['left', 1, 0.14], ['right', 1, -0.14],
+  for (const [step, offset, angle] of [
+    ['neutral', 0, 0], ['up', 0.025, 0.12], ['down', -0.025, 0],
+    ['left', 0, 0.14], ['right', 0, -0.14],
   ] as const) {
     await expect(page.locator('#yoke-panel')).toHaveAttribute('data-step', step, { timeout: 15000 });
-    await page.evaluate(([s, a]) => Reflect.get(window, 'setPose')(s, a, false), [scale, angle]);
+    await page.evaluate(([s, a]) => Reflect.get(window, 'setPose')(s, a, false), [offset, angle]);
   }
   await expect(page.locator('#scene')).toBeVisible();
-  await page.evaluate(() => Reflect.get(window, 'setPose')(1, 0, false));
+  await page.evaluate(() => Reflect.get(window, 'setPose')(0, 0, false));
   await expect(page.locator('#toggle')).toBeEnabled();
   // Check fresh real inference replies across more than one camera watchdog interval.
   const start = await page.evaluate(() => performance.now());

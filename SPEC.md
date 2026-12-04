@@ -39,7 +39,7 @@ The final demonstration is a complete manually flown airport circuit: start from
 | F19 | Traditional controls | Complete keyboard pitch/roll/yaw/throttle/engine/brake, map and view selection | [Gesture](docs/GESTURE_SPEC.md) |
 | A01 | AI mode activation | Preferred ON for new installation; explicit camera consent, switch OFF at any time | [Gesture](docs/GESTURE_SPEC.md) |
 | A02 | Local left-hand tracking | Webcam only, no mic, 21 left-hand landmarks, stable physical-left identity with either hand count, local preview | [Gesture](docs/GESTURE_SPEC.md) |
-| A03 | Left-hand virtual yoke | Continuous rotation for roll and steering, fore/aft push/pull for pitch, visual yoke motion | [Gesture](docs/GESTURE_SPEC.md) |
+| A03 | Left-hand virtual yoke | Continuous rotation for roll and steering, left wrist height relative to neutral for pitch, visual yoke motion | [Gesture](docs/GESTURE_SPEC.md) |
 | A04 | Automatic ground/air routing | AI controls all direction channels while enabled, ground steering and elevator on runway, coordinated yaw in air | [Gesture](docs/GESTURE_SPEC.md) |
 | A05 | Hybrid input ownership | Non-direction controls remain physical/clickable in both modes; no AI throttle/ignition/brake | [Gesture](docs/GESTURE_SPEC.md) |
 | A06 | Calibration and loss handling | Neutral calibration, filtering, clutch/regrip, finite grace, pause/fallback, explicit resume | [Gesture](docs/GESTURE_SPEC.md) |
@@ -55,7 +55,7 @@ The original reference's map behavior is intentionally changed: it describes pau
 
 1. The preferred new-session mode is AI; camera and inference cannot start until consent. Keyboard remains a full fallback. A saved OFF preference may be respected on later sessions.
 2. AI ON means AI owns direction (pitch, roll, yaw/steering derivation) throughout ground roll, flight, landing roll and stationary taxi. Keyboard/mouse still operate throttle, engine, brake, map, camera, settings and pause. AI OFF means keyboard owns all directional axes. Do not mix competing direction sources.
-3. Turning the virtual yoke left or right on the ground steers the nose wheel; in air it commands roll and coordinated rudder behavior. Pull/push operates elevator in both regimes. Do not interpret throttle, braking or ignition gestures.
+3. Turning the virtual yoke left or right on the ground steers the nose wheel; in air it commands roll and coordinated rudder behavior. Raising and lowering the left hand operates the elevator in both regimes. Do not interpret throttle, braking or ignition gestures.
 4. Simulation is the sole writer of physical state. UI, renderer, audio and map read consistent snapshots; they cannot apply aircraft translations, angles or velocities. Inputs express commands only. A live map uses the same terrain/runway coordinates as the collision model.
 5. Switching control mode must preserve aircraft position, velocity, orientation, engine and throttle. Release transient inputs and use paused handover/neutral checks. Calibration, permission, worker or camera failure never silently produces uncontrolled flight.
 6. All displayed instruments and control surface motions derive from real simulation state or applied control channels. Demo images are design sketches only.
@@ -77,7 +77,7 @@ Proposed engineering release targets, measured under the protocol in [TESTING](d
 | Continuous test | 15 min session without unrecovered error or growing worker/audio/terrain resource counts |
 | Privacy | 0 outbound camera frames/landmarks; no raw-video persistence; microphone never requested |
 
-Targets are to be checked on the actual reference hardware and browser, with conditions and evidence recorded. An initial 2D depth-proxy feasibility gate is mandatory. If depth control cannot meet the usability gate, report the blocker and obtain a product decision rather than silently redefining forward/back motion.
+Targets are to be checked on the actual reference hardware and browser, with conditions and evidence recorded. Verify vertical hand travel on the actual camera. Raising the left wrist commands nose up and lowering it commands nose down. Check that changing apparent palm size at neutral height leaves pitch centered.
 
 ## 5. Definition of done
 

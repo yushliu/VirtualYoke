@@ -6,13 +6,13 @@ export type GuideStep = (typeof guideSteps)[number];
 export const guideCopy: Record<GuideStep, [string, string]> = {
   identify: ['举起左手', '面对镜头，举起自己的左手。右手也可以入镜，或留在键盘上。'],
   neutral: ['左手自然轻握', '左手放在胸前，手腕自然，指根朝上。轻轻弯曲手指，停约 1 秒。'],
-  pull: ['左手向胸前收', '保持手腕角度，把左手往胸口收，远离镜头。在舒服的位置停一下。'],
-  push: ['左手向镜头推', '保持手腕角度，把左手向镜头推出，在前方停一下。'],
-  left: ['左手向左倾', '回到中立距离，轻轻转动左手，让指根向自己的左边倾斜。'],
-  right: ['左手向右倾', '保持前后位置，转动左手，让指根向自己的右边倾斜。'],
+  up: ['抬高左手', '从中立高度向上抬起左手，保持手腕角度。到舒服的高度后稍停。'],
+  down: ['放低左手', '从中立高度向下放低左手，保持手腕角度。在镜头看得到的位置稍停。'],
+  left: ['左手向左倾', '回到中立高度，轻轻转动左手，让指根向自己的左边倾斜。'],
+  right: ['左手向右倾', '保持手腕高度，转动左手，让指根向自己的右边倾斜。'],
 };
 
-// The front view mirrors the pilot. A side view makes fore/aft travel visible.
+// The guide uses the same mirrored front view as the live preview.
 export function motionGuide(canvas: HTMLCanvasElement, signal: AbortSignal) {
   const ctx = canvas.getContext('2d')!;
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -71,39 +71,18 @@ export function motionGuide(canvas: HTMLCanvasElement, signal: AbortSignal) {
       return;
     }
     const a = (step === 'left' ? -1 : step === 'right' ? 1 : 0) * p * 0.45;
-    const y = 159 + (step === 'neutral' ? 14 * (1 - p) : 0);
+    const lift = step === 'up' ? -48 * p : step === 'down' ? 41 * p : 0;
+    const y = 159 + lift + (step === 'neutral' ? 14 * (1 - p) : 0);
     ctx.save(); ctx.translate(200, y); ctx.rotate(a);
     path('M-54 -5 L-53 11 Q-51 20 -41 20 L-17 20 Q0 28 17 20 L41 20 Q51 20 53 11 L54 -5', '', outline, 6);
     ctx.restore();
     for (const side of [-1, 1]) {
       const x = 200 + side * 54 * Math.cos(a), wristY = y + side * 54 * Math.sin(a);
-      arm(200 + side * 54, 143, 200 + side * 74, 196 + side * 10 * Math.sin(a), x, wristY + 3, side === -1);
+      arm(200 + side * 54, 143, 200 + side * 74, 196 + lift * 0.55 + side * 10 * Math.sin(a), x, wristY + 3, side === -1);
       grip(x, wristY + 3, -side, a, side === -1 ? mint : gold);
     }
+    if (step === 'up' || step === 'down') arrow(96, 151, 96, step === 'up' ? 108 : 192);
     if (step === 'left' || step === 'right') arrow(200, y - 43, 200 + (step === 'left' ? -32 : 32), y - 43);
-  }
-  function side(p: number) {
-    const pull = step === 'pull';
-    const x = 214 + (pull ? -44 : 49) * p;
-    path('M78 235 L81 173 Q84 137 110 122 L136 129 Q155 147 153 183 L153 235 Z', jacket, outline);
-    path('M106 109 L105 126 L133 140 L135 117', '#829f98', outline);
-    path('M98 81 Q96 47 124 49 Q148 49 150 73 L154 87 L161 95 L152 98 Q151 119 133 120 Q111 117 103 103 Z', '#adc3b8');
-    path('M96 86 Q87 59 105 48 Q132 33 149 55 L151 70 Q129 61 113 75 L108 93 Z', '#395356');
-    line(142, 83, 146, 83, jacket, 2);
-    // The camera stays fixed while shoulder, elbow and wrist show the reach.
-    path('M316 111 h31 v23 h-31 Z M316 118 l-11 -5 v20 l11 -6 Z', '#355355', outline);
-    line(329, 135, 329, 173, outline, 3); line(316, 174, 342, 174, outline, 3);
-    ctx.font = '13px system-ui, sans-serif'; ctx.fillStyle = '#bed1c8'; ctx.textAlign = 'center';
-    ctx.fillText('镜头', 333, 199);
-    const elbowX = 154 + (x - 214) * 0.68;
-    const elbowY = 190 - Math.max(0, x - 214) * 0.30;
-    // Offset the far grip in this three-quarter side view so both hands remain visible.
-    arm(126, 139, elbowX + 9, elbowY - 17, x + 20, 134, false);
-    grip(x + 20, 134, -1, 0.08, gold);
-    line(x + 20, 135, x, 158, outline, 5);
-    arm(134, 146, elbowX, elbowY + 4, x, 158, true);
-    grip(x, 158, 1, 0.08, mint);
-    arrow(214, 89, pull ? 170 : 263, 89);
   }
   function draw(time: number) {
     frame = 0;
@@ -123,7 +102,7 @@ export function motionGuide(canvas: HTMLCanvasElement, signal: AbortSignal) {
     const phase = ((time - start) % 3100) / 3100;
     const t = motion.matches ? 1 : Math.min(1, Math.max(0, Math.min((phase - 0.08) / 0.36, (1 - phase) / 0.22)));
     const p = t * t * (3 - 2 * t);
-    if (step === 'pull' || step === 'push') side(p); else front(p);
+    front(p);
     if (!motion.matches) frame = requestAnimationFrame(draw);
   }
   function render() {

@@ -12,7 +12,7 @@ Revision 1.0. Confirmed product decisions reflect the discussion; engineering de
 | D04 | Desktop webcam, local browser, left-hand Virtual Yoke | Owner requested a free right hand for physical controls |
 | D05 | AI mode preferred ON, user can turn OFF; AI direction in ground and air automatically | User confirmed full direction recognition after AI enabled; keyboard fallback |
 | D06 | Traditional physical controls for throttle, ignition and brake; AI not required for these | The right hand is free for keyboard and clickable controls |
-| D07 | AI yoke rotation handles ground steering, airborne roll; pull/push handles pitch; coordinated yaw assistance in AI | Continuous consistent direction control without pedals |
+| D07 | AI yoke rotation handles ground steering, airborne roll; raise/lower the left wrist for pitch; coordinated yaw assistance in AI | Continuous consistent direction control without pedals |
 | D08 | Actual live world map, not a static route sketch or mandatory paused map | User explicitly wants real-time map; original paused map behavior adjusted |
 
 ## Engineering defaults adopted for the specification (subject to validation)
@@ -23,7 +23,7 @@ Revision 1.0. Confirmed product decisions reflect the discussion; engineering de
 | E02 | Fictional GF01, runway 09/27, 1,200×35 m, field elevation 50 m, one original Cessna-like high-wing trainer | Tune runway/aircraft together after simulated takeoff/landing tests |
 | E03 | Actual 256 km world with seed regeneration, bounded LOD, Low/Medium/High | Profile chunk budgets and draw distance; do not reduce world size without approval |
 | E04 | Reference keys W/S, A/D, Q/E, R/F, B, G, M, P, 1/2; V AI switch, Esc pause | Reference README explicitly states W down/S up; use this despite less-specific/contrary build-plan wording. Check browser focus and accessibility |
-| E05 | AI model via MediaPipe Hand Landmarker, up to 2 detections, physical left drives axes, CPU/GPU worker feasibility, monocular projected scale proxy for push/pull | Highest-risk feasibility gate; no absolute metric depth claim. Ask user before any alternate gesture mapping |
+| E05 | AI model via MediaPipe Hand Landmarker, up to 2 detections, physical left drives axes, CPU/GPU worker feasibility, normalized wrist height for pitch | Highest-risk feasibility gate; no absolute metric depth claim. Ask user before any alternate gesture mapping |
 | E06 | 120 ms hold, neutral by 350 ms, pause after 500 ms of left-hand loss, explicit resume | Human tests; tune with evidence and approval if behavioral boundary changes |
 | E07 | Default AI *preference* only; actual mode waits for permission/neutral/calibration; respect saved OFF | Browser camera privacy; no auto-engage or silent fallback in air |
 | E08 | Live compact/expanded map, pan/zoom/follow; manual pause only | Test full-screen map input focus and tracking loss; not real geographic map |
@@ -64,9 +64,13 @@ The owner requested the integrated simulator and chose to receive the local buil
 
 操作者要求设定页同时呈现实际看到的左右手和双手动作示范。摄像头预览绘出每只可见手的指节和掌形。动画及驾驶舱都保留虚拟右手。操纵输入从确认身份起只读取左手候选，右手高度、握姿和是否入镜均不参与任何采集或方向计算。视觉模型采用 Tasks 的未镜像输入约定，镜像开关只作用于预览。[MediaPipe Tasks 手部身份约定](https://github.com/google-ai-edge/mediapipe/blob/master/mediapipe/tasks/python/vision/hand_landmarker.py)
 
+## 左手上下移动控制俯仰 · 2026-12-03
+
+根据操作者反馈，将前后推拉替换为上下移动。以中立时左手腕的画面高度为基准，抬高手腕抬头，放低手腕压头。校准分别采集上下端点，抗抖处理使用画面高度的比例。左手腕同时可以倾斜以控制转向，右手继续仅显示。驾驶舱机械操纵盘继续反映飞机实际舵量。[手势映射](GESTURE_SPEC.md#4-continuous-mapping)
+
 ## Release blockers / open questions
 
-- Fore/aft hand motion depth proxy has not been validated on the user's webcam. If foreshortening, grip occlusion or scale variation makes pitch unreliable, discuss alternate mapping or sensor choice with the user before implementation changes.
+- Validate wrist-height travel, neutral stability and simultaneous tilt on the operator’s camera.
 - Exact flight coefficients, crash/landing envelope, LOD budgets, left-hand reacquisition and real-world performance need empirical tuning. Proposed values are not test results.
 - The reference's public files were reviewed, not fully trial-flown; feature inventory covers documented capabilities. If additional actually observable baseline behavior is discovered, document requirement delta rather than copy code.
 - Final distribution license and permission to bundle selected model files remain to be verified. No original reference files included. Static deployment is intended, not performed by this package.

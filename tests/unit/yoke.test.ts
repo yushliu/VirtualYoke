@@ -4,14 +4,14 @@ import { Calibration, YokeFilter, axes, type Pose } from '../../src/gesture/yoke
 
 const neutral: Pose = {
   theta: 0,
-  scale: 40,
+  wristHeight: 0.5,
   shape: 1,
   confidence: 0.9,
 };
-const pose = (scale = 1, theta = 0): Pose => ({
+const pose = (offset = 0, theta = 0): Pose => ({
   ...neutral,
   theta,
-  scale: 40 * scale,
+  wristHeight: neutral.wristHeight + offset,
 });
 function hold(c: Calibration, p: Pose, start = 0) {
   c.begin();
@@ -19,7 +19,7 @@ function hold(c: Calibration, p: Pose, start = 0) {
 }
 function calibrated() {
   const c = new Calibration();
-  [neutral, pose(0.8), pose(1.22), pose(1, 0.48), pose(1, -0.53)].forEach((p, i) =>
+  [neutral, pose(0.2), pose(-0.22), pose(0, 0.48), pose(0, -0.53)].forEach((p, i) =>
     hold(c, p, i * 3000),
   );
   expect(c.profile).toBeDefined();
@@ -108,17 +108,17 @@ describe('T29 physical hand identity', () => {
 });
 
 describe('T30 calibration and axis isolation', () => {
-  it('retains signed ranges and uses the left palm scale and rejects foreshortening', () => {
+  it('retains signed ranges and uses left wrist height and rejects foreshortening', () => {
     const p = calibrated();
-    expect(axes(p, pose(0.8))?.pitch).toBeCloseTo(1);
-    expect(axes(p, pose(1.22))?.pitch).toBeCloseTo(-1);
-    expect(axes(p, pose(1, 0.48))).toMatchObject({ roll: -1, pitch: 0 });
-    expect(axes(p, pose(0.8, -0.53))).toMatchObject({ roll: 1, pitch: 1 });
-    expect(axes(p, pose(0.9))!.pitch).toBeLessThan(axes(p, pose(0.85))!.pitch);
-    expect(axes(p, { ...pose(1), scale: 24 })?.pitch).toBe(1);
-    expect(axes(p, { ...pose(1), shape: 0.5 })).toBeNull();
+    expect(axes(p, pose(0.2))?.pitch).toBeCloseTo(1);
+    expect(axes(p, pose(-0.22))?.pitch).toBeCloseTo(-1);
+    expect(axes(p, pose(0, 0.48))).toMatchObject({ roll: -1, pitch: 0 });
+    expect(axes(p, pose(0.2, -0.53))).toMatchObject({ roll: 1, pitch: 1 });
+    expect(axes(p, pose(0.1))!.pitch).toBeLessThan(axes(p, pose(0.15))!.pitch);
+    expect(axes(p, pose(0))?.pitch).toBe(0);
+    expect(axes(p, { ...pose(0), shape: 0.5 })).toBeNull();
   });
-  it('does not join holds across a long loss or accept neutral jitter as pull', () => {
+  it('does not join holds across a long loss or accept neutral jitter as an upward gesture', () => {
     const c = new Calibration();
     c.begin();
     for (let i = 0; i < 10; i++) c.add(neutral, i * 50);
@@ -126,76 +126,76 @@ describe('T30 calibration and axis isolation', () => {
     for (let i = 0; i < 10; i++) c.add(neutral, 1700 + i * 50);
     expect(c.step).toBe('neutral');
     hold(c, neutral, 4000);
-    hold(c, pose(0.985), 7000);
+    hold(c, pose(0.015), 7000);
     c.timeout();
-    expect(c.step).toBe('pull');
+    expect(c.step).toBe('up');
     expect(c.attempts.at(-1)?.accepted).toBe(false);
     expect(c.profile).toBeUndefined();
   });
-  it('captures a small pull after a late start, jitter and occasional lost frames in one attempt', () => {
+  it('captures a small lift after a late start, jitter and occasional lost frames in one attempt', () => {
     const c = new Calibration();
     hold(c, neutral);
     c.begin();
-    for (let i = 0; i < 25; i++) c.add(pose(1.04), 3000 + i * 50);
+    for (let i = 0; i < 25; i++) c.add(pose(-0.04), 3000 + i * 50);
     expect(c.collecting).toBe(true);
-    expect(c.message).toContain('往胸前收');
+    expect(c.message).toContain('再抬高');
     for (let i = 0; i < 35; i++) {
-      const p = pose(0.945 + (i % 2) * 0.007, 0.18);
+      const p = pose(0.055 - (i % 2) * 0.007, 0.18);
       c.add(i % 5 === 0 ? null : p, 4250 + i * 50);
     }
-    expect(c.step).toBe('push');
-    hold(c, pose(1.055), 7000);
-    hold(c, pose(1, 0.42), 10000);
-    hold(c, pose(1, -0.42), 13000);
+    expect(c.step).toBe('down');
+    hold(c, pose(-0.055), 7000);
+    hold(c, pose(0, 0.42), 10000);
+    hold(c, pose(0, -0.42), 13000);
     const profile = c.profile!;
-    expect(axes(profile, pose(0.945))?.pitch).toBeCloseTo(1, 1);
-    expect(axes(profile, pose(1.055))?.pitch).toBeCloseTo(-1);
-    expect(axes(profile, pose(0.994))?.pitch).toBe(0);
+    expect(axes(profile, pose(0.055))?.pitch).toBeCloseTo(1, 1);
+    expect(axes(profile, pose(-0.055))?.pitch).toBeCloseTo(-1);
+    expect(axes(profile, pose(0.006))?.pitch).toBe(0);
   });
   it('captures sparse short holds, shallow left-hand travel and small turns relative to a tilted neutral', () => {
     const c = new Calibration();
     const tilt = 0.30;
     c.begin();
-    for (const t of [0, 80, 160, 250, 330, 710, 800, 890]) c.add(pose(1, tilt), t);
-    expect(c.step).toBe('pull');
+    for (const t of [0, 80, 160, 250, 330, 710, 800, 890]) c.add(pose(0, tilt), t);
+    expect(c.step).toBe('up');
     const capture = (p: Pose, base: number) => {
       c.begin();
       for (const dt of [0, 75, 150, 220, 490]) c.add(dt === 220 ? null : p, base + dt);
     };
-    capture(pose(0.976, tilt + 0.2), 1000);
-    expect(c.step).toBe('push');
-    capture(pose(1.025, tilt - 0.12), 2000);
+    capture(pose(0.024, tilt + 0.2), 1000);
+    expect(c.step).toBe('down');
+    capture(pose(-0.025, tilt - 0.12), 2000);
     expect(c.step).toBe('left');
-    capture(pose(1, tilt - 0.14), 3000);
+    capture(pose(0, tilt - 0.14), 3000);
     expect(c.step).toBe('left');
-    capture(pose(1, tilt + 0.14), 4000);
-    capture(pose(1, tilt - 0.14), 5000);
+    capture(pose(0, tilt + 0.14), 4000);
+    capture(pose(0, tilt - 0.14), 5000);
     expect(c.profile).toBeDefined();
-    expect(axes(c.profile!, pose(1.006, tilt + 0.018))).toMatchObject({ pitch: 0, roll: 0 });
-    expect(axes(c.profile!, pose(0.976, tilt - 0.14))).toMatchObject({ pitch: 1, roll: 1 });
+    expect(axes(c.profile!, pose(-0.006, tilt + 0.018))).toMatchObject({ pitch: 0, roll: 0 });
+    expect(axes(c.profile!, pose(0.024, tilt - 0.14))).toMatchObject({ pitch: 1, roll: 1 });
   });
   it('unwraps a natural neutral orientation across the angle boundary', () => {
     const c = new Calibration();
     c.begin();
-    for (let i = 0; i < 30; i++) c.add(pose(1, i % 2 ? Math.PI - 0.01 : -Math.PI + 0.01), i * 50);
-    hold(c, pose(0.8, Math.PI), 3000);
-    hold(c, pose(1.2, -Math.PI), 6000);
-    hold(c, pose(1, -Math.PI + 0.4), 9000);
-    hold(c, pose(1, Math.PI - 0.4), 12000);
+    for (let i = 0; i < 30; i++) c.add(pose(0, i % 2 ? Math.PI - 0.01 : -Math.PI + 0.01), i * 50);
+    hold(c, pose(0.2, Math.PI), 3000);
+    hold(c, pose(-0.2, -Math.PI), 6000);
+    hold(c, pose(0, -Math.PI + 0.4), 9000);
+    hold(c, pose(0, Math.PI - 0.4), 12000);
     expect(c.profile).toBeDefined();
-    expect(axes(c.profile!, pose(1, -Math.PI + 0.4))?.roll).toBeCloseTo(-1);
+    expect(axes(c.profile!, pose(0, -Math.PI + 0.4))?.roll).toBeCloseTo(-1);
   });
-  it('separates modest neutral scatter from a held displacement and recognizes a held left-hand pull', () => {
+  it('separates modest neutral scatter from a held displacement and recognizes a held left-hand lift', () => {
     const c = new Calibration();
     c.begin();
-    for (let i = 0; i < 41; i++) c.add(pose([0.978, 1, 1.022][i % 3]!), i * 50);
-    expect(c.step).toBe('pull');
-    hold(c, pose(0.993), 3000);
+    for (let i = 0; i < 41; i++) c.add(pose([0.022, 0, -0.022][i % 3]!), i * 50);
+    expect(c.step).toBe('up');
+    hold(c, pose(0.007), 3000);
     expect(c.collecting).toBe(true);
     expect(c.message).toContain('目标 2%');
     c.timeout();
-    hold(c, pose(0.97), 6000);
-    expect(c.step).toBe('push');
+    hold(c, pose(0.03), 6000);
+    expect(c.step).toBe('down');
   });
 });
 

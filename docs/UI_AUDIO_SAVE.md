@@ -9,7 +9,7 @@ Requirements F10–F18, A01, A03, A05, A06. Preserve the original simulator's fu
 | Screen | Required behavior |
 |---|---|
 | Intro | Title, short control legend, AI default preference toggle, keyboard choice, Start/New Flight, Continue (if valid save), Reset World (confirm), LOD selector, settings |
-| AI setup | Explicit camera permission, local model loading progress, camera preview, neutral + push/pull + roll calibration, retry, keyboard fallback and cancellation |
+| AI setup | Explicit camera permission, local model loading progress, camera preview, neutral, wrist raise/lower and roll calibration, retry, keyboard fallback and cancellation |
 | Cockpit | First-person pilot eye; forward runway/horizon; six functioning analog dials; animated 3D yoke; throttle slider/± controls, ignition and momentary brake buttons, secondary instruments, AI toggle/status, collapsible map and webcam overlay |
 | Chase | Camera follows behind/above aircraft; original exterior model, minimal airspeed/altitude HUD; hide six-pack and cockpit yoke; physical flight controls, AI status/toggle, map and pause remain accessible |
 | Map | Expanded live terrain map, follow, pan/zoom, aircraft and runway, return, pause and essential controls; no auto-pause |

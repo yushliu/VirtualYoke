@@ -47,15 +47,15 @@ try {
   await page.goto(origin + '/gestureflight/');
   if (ai) {
     await page.locator('#yoke-enable').click();
-    for (const [step, scale, angle] of [
-      ['neutral', 1, 0], ['pull', 0.8, 0], ['push', 1.23, 0],
-      ['left', 1, 0.5], ['right', 1, -0.5],
+    for (const [step, offset, angle] of [
+      ['neutral', 0, 0], ['up', 0.2, 0], ['down', -0.23, 0],
+      ['left', 0, 0.5], ['right', 0, -0.5],
     ]) {
       await page.locator('#yoke-panel[data-step="' + step + '"]').waitFor();
-      await page.evaluate(([s, a]) => window.setPose(s, a, true), [scale, angle]);
+      await page.evaluate(([s, a]) => window.setPose(s, a, true), [offset, angle]);
     }
     await page.locator('#scene').waitFor();
-    await page.evaluate(() => window.setPose(1, 0, true));
+    await page.evaluate(() => window.setPose(0, 0, true));
   }
   await page.locator('#toggle').click();
   await page.keyboard.press('g');
@@ -106,7 +106,7 @@ try {
                 }),
             );
           }
-          window.setPose(1, 0, true);
+          window.setPose(0, 0, true);
           if (!el('toggle').disabled) {
             warmupPauses.push({ wall: now, waitMs: now - pauseAt, reason: el('notice').textContent });
             pauseAt = undefined;
@@ -128,7 +128,7 @@ try {
               ? 0.9
               : 0;
           const deflection = pitch === 0 ? 0 : 0.08 + 0.92 * Math.abs(pitch);
-          window.setPose(Math.pow(pitch >= 0 ? 0.8 : 1.23, deflection), 0, true);
+          window.setPose((pitch >= 0 ? 0.20 : -0.23) * deflection, 0, true);
         } else {
           key('KeyS', !airborne ? read('speed') >= 55 : read('pitch') < 7.7);
           key('KeyW', airborne && read('pitch') > 8.3);

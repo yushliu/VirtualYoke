@@ -11,12 +11,12 @@ function interval(label: Label, roll: number, pitch: number) {
     axes: grip ? { roll, pitch } : null,
   }));
   const trial = measureTrial(label, readings, label === 'regrip' ? 320 : null);
-  if (label === 'pull' || label === 'push') {
-    const sign = label === 'pull' ? -1 : 1;
+  if (label === 'up' || label === 'down') {
+    const sign = label === 'up' ? 1 : -1;
     trial.travel = {
-      neutralLogScale: 0,
-      halfLogScale: 0.1 * sign,
-      fullLogScale: 0.2 * sign,
+      neutralHeightOffset: 0,
+      halfHeightOffset: 0.1 * sign,
+      fullHeightOffset: 0.2 * sign,
       monotonic: true,
     };
   }
@@ -28,7 +28,7 @@ const rounds = () =>
       interval(
         l,
         l === 'left' ? -0.92 : l === 'right' || l === 'combined' ? 0.91 : 0.03,
-        l === 'pull' || l === 'combined' ? 0.86 : l === 'push' ? -0.85 : 0,
+        l === 'up' || l === 'combined' ? 0.86 : l === 'down' ? -0.85 : 0,
       ),
     ),
   ).flat();
@@ -38,7 +38,7 @@ it('T42 uses independent labeled trials and reports signed held reach, leakage, 
   expect(s.counts.neutral).toBe(10);
   expect(s.grip).toMatchObject({ tp: 70, tn: 10, fp: 0, fn: 0, accuracy: 1, falseEngagement: 0 });
   expect(s.signAccuracy).toBe(1);
-  expect(s.pitchMedian).toEqual({ pull: 0.86, push: -0.85 });
+  expect(s.pitchMedian).toEqual({ up: 0.86, down: -0.85 });
   expect(s.inactiveRollMedian).toBe(0.03);
   expect(s.neutralP95).toBe(0.03);
   expect(s.recoveryMedianMs).toBe(320);
@@ -61,8 +61,8 @@ it('does not award an absent hand as a measured release or drop failed direction
 });
 it('fails pitch range, leakage, and false-engagement regressions independently', () => {
   for (const [label, trial] of [
-    ['pull', interval('pull', 0.02, 0.5)],
-    ['push', interval('push', 0.7, -0.9)],
+    ['up', interval('up', 0.02, 0.5)],
+    ['down', interval('down', 0.7, -0.9)],
     ['release', { ...interval('release', 0, 0), falseEngagement: true }],
   ] as const)
     expect(summarize(rounds().map((t) => (t.label === label ? trial : t))).sessionThresholds).toBe(

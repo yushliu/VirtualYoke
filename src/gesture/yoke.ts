@@ -14,7 +14,7 @@ function center(values: number[]) {
 }
 export interface Pose {
   theta: number;
-  scale: number;
+  wristHeight: number; // Fraction of frame height, increasing upward.
   shape: number;
   confidence: number;
 }
@@ -22,57 +22,57 @@ export interface Axes {
   roll: number;
   pitch: number;
 }
-export const steps = ['neutral', 'pull', 'push', 'left', 'right'] as const;
+export const steps = ['neutral', 'up', 'down', 'left', 'right'] as const;
 type Step = (typeof steps)[number];
 export interface Profile {
-  version: 2;
+  version: 3;
   neutral: Pose;
-  depthDeadband?: number;
+  heightDeadband?: number;
   rollDeadband?: number;
-  depthNoise?: number;
+  heightNoise?: number;
   rollNoise?: number;
-  pull: number;
-  push: number;
+  up: number;
+  down: number;
   left: number;
   right: number;
 }
 
 const clamp = (x: number) => Math.min(1, Math.max(-1, x));
 const angleDelta = (a: number, b: number) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
-const logScale = (n: Pose, p: Pose) => Math.log(p.scale / n.scale);
+const heightDelta = (n: Pose, p: Pose) => p.wristHeight - n.wristHeight;
 
 function relative(n: Pose, p: Pose) {
   return {
-    depth: logScale(n, p),
+    vertical: heightDelta(n, p),
     angle: angleDelta(p.theta, n.theta),
     quality: Math.max(0, 1 - Math.abs(Math.log(p.shape / n.shape)) / 0.45),
   };
 }
 function normalizedAxis(value: number, range: number, deadband: number) {
   if (Math.abs(value) <= deadband || range <= deadband) return 0;
-  return clamp((-Math.sign(value) * (Math.abs(value) - deadband)) / (range - deadband));
+  return clamp((Math.sign(value) * (Math.abs(value) - deadband)) / (range - deadband));
 }
-function mappedAxes(profile: Profile, angle: number, depth: number) {
-  const pitchRange = Math.abs(depth > 0 ? profile.push : profile.pull);
+function mappedAxes(profile: Profile, angle: number, vertical: number) {
+  const pitchRange = Math.abs(vertical > 0 ? profile.up : profile.down);
   const rollRange = Math.abs(angle > 0 ? profile.left : profile.right);
   return {
-    roll: normalizedAxis(angle, rollRange, profile.rollDeadband ?? 0),
-    pitch: normalizedAxis(depth, pitchRange, profile.depthDeadband ?? 0),
+    roll: normalizedAxis(-angle, rollRange, profile.rollDeadband ?? 0),
+    pitch: normalizedAxis(vertical, pitchRange, profile.heightDeadband ?? 0),
   };
 }
 
 export function axes(profile: Profile, p: Pose) {
-  const { angle, depth, quality } = relative(profile.neutral, p);
+  const { angle, vertical, quality } = relative(profile.neutral, p);
   if (!(quality > 0)) return null;
-  return { ...mappedAxes(profile, angle, depth), quality, zProxy: depth };
+  return { ...mappedAxes(profile, angle, vertical), quality, verticalTravel: vertical };
 }
 
 // Estimate motion in camera units, before a short calibration range can amplify and clip it.
 export class YokeSignal {
-  private samples: { t: number; depth: number; angle: number }[] = [];
+  private samples: { t: number; vertical: number; angle: number }[] = [];
   private profile: Profile | undefined;
   private last = -Infinity;
-  private depth = 0;
+  private vertical = 0;
   private angle = 0;
 
   update(profile: Profile | undefined, pose: Pose | null, t: number) {
@@ -81,14 +81,14 @@ export class YokeSignal {
     const measurement = profile && pose ? relative(profile.neutral, pose) : null;
     if (profile !== this.profile || t - this.last > 120 || !measurement || !(measurement.quality > 0)) {
       this.samples = [];
-      this.depth = this.angle = 0;
+      this.vertical = this.angle = 0;
     }
     this.last = t;
     this.profile = profile;
     if (!profile || !measurement || !(measurement.quality > 0)) return null;
-    this.samples.push({ t, depth: measurement.depth, angle: measurement.angle });
+    this.samples.push({ t, vertical: measurement.vertical, angle: measurement.angle });
     while (this.samples[0]!.t < t - 700) this.samples.shift();
-    const estimate = (key: 'angle' | 'depth', held: number, floor: number, noiseAtRest: number) => {
+    const estimate = (key: 'angle' | 'vertical', held: number, floor: number, noiseAtRest: number) => {
       const values = this.samples.map((s) => s[key]);
       const recent = values.slice(-3), fast = center(recent);
       if (values.length < 3) return fast;
@@ -124,9 +124,9 @@ export class YokeSignal {
       // Ambiguous variation refines the held estimate slowly. Consistent displacement above takes the fast path.
       return held + error * (1 - Math.exp(-dt / (consistent ? 110 : 380)));
     };
-    this.depth = estimate('depth', this.depth, 0.003, profile.depthNoise ?? 0);
+    this.vertical = estimate('vertical', this.vertical, 0.003, profile.heightNoise ?? 0);
     this.angle = estimate('angle', this.angle, 0.006, profile.rollNoise ?? 0);
-    return { ...mappedAxes(profile, this.angle, this.depth), quality: measurement.quality, zProxy: this.depth };
+    return { ...mappedAxes(profile, this.angle, this.vertical), quality: measurement.quality, verticalTravel: this.vertical };
   }
 }
 
@@ -135,13 +135,13 @@ export class Calibration {
   private last = -Infinity;
   private lastValid = -Infinity;
   private neutral: Pose | undefined;
-  private depthDeadband = 0.01;
-  private depthNoise = 0;
+  private heightDeadband = 0.01;
+  private heightNoise = 0;
   private rollNoise = 0;
-  private minDepthChange = 0.02;
+  private minHeightChange = 0.02;
   private rollDeadband = Math.PI / 120;
   private minTurnDegrees = 7;
-  private limits = { pull: 0, push: 0, left: 0, right: 0 };
+  private limits = { up: 0, down: 0, left: 0, right: 0 };
   private index = 0;
   private detail = '';
   private value = 0;
@@ -173,11 +173,11 @@ export class Calibration {
     this.index++;
     if (!this.step)
       this.profile = {
-        version: 2,
+        version: 3,
         neutral: this.neutral!,
-        depthDeadband: this.depthDeadband,
+        heightDeadband: this.heightDeadband,
         rollDeadband: this.rollDeadband,
-        depthNoise: this.depthNoise,
+        heightNoise: this.heightNoise,
         rollNoise: this.rollNoise,
         ...this.limits,
       };
@@ -215,14 +215,14 @@ export class Calibration {
     const reference = this.neutral?.theta ?? this.samples[0]!.pose.theta;
     const column = (k: keyof Pose) => this.samples.map(({ pose }) =>
       k === 'theta' ? reference + angleDelta(pose.theta, reference) : pose[k]);
-    const depth = step === 'pull' || step === 'push';
-    const percentage = Math.round(this.minDepthChange * 100);
+    const verticalStep = step === 'up' || step === 'down';
+    const percentage = Math.round(this.minHeightChange * 100);
     let travel = '';
-    if (depth) {
+    if (verticalStep) {
       const n = this.neutral!;
-      const z = center(this.samples.map(({ pose }) => logScale(n, pose)));
-      const progress = 100 * Math.expm1(z) * (step === 'pull' ? -1 : 1);
-      travel = (step === 'pull' ? '后拉' : '前推') + ' ' + progress.toFixed(1) + '%，目标 ' + percentage + '%';
+      const offset = center(this.samples.map(({ pose }) => heightDelta(n, pose)));
+      const progress = 100 * offset * (step === 'up' ? 1 : -1);
+      travel = (step === 'up' ? '抬高' : '放低') + ' ' + progress.toFixed(1) + '% 画面高度，目标 ' + percentage + '%';
     }
     if (step === 'left' || step === 'right') {
       const degrees = ((center(column('theta')) - this.neutral!.theta) * 180) / Math.PI;
@@ -239,10 +239,10 @@ export class Calibration {
     for (const k of Object.keys(p) as (keyof Pose)[]) aggregate[k] = center(column(k));
     const half = Math.floor(this.samples.length / 2);
     let noisy = false, drifting = false;
-    for (const key of ['scale', 'theta'] as const) {
-      const values = column(key), unit = key === 'theta' ? 1 : aggregate[key];
-      const width = (quantile(values, 0.85) - quantile(values, 0.15)) / unit;
-      const shift = Math.abs(center(values.slice(0, half)) - center(values.slice(half))) / unit;
+    for (const key of ['wristHeight', 'theta'] as const) {
+      const values = column(key);
+      const width = (quantile(values, 0.85) - quantile(values, 0.15));
+      const shift = Math.abs(center(values.slice(0, half)) - center(values.slice(half)));
       noisy ||= width > 0.075;
       drifting ||= width > 0.32 || shift > (key === 'theta' ? 0.09 : 0.065);
     }
@@ -255,10 +255,10 @@ export class Calibration {
     if (isNeutral) {
       if (!reason) {
         this.neutral = aggregate;
-        const deviations = this.samples.map(({ pose }) => Math.abs(logScale(aggregate, pose)));
-        this.depthNoise = quantile(deviations, 0.9);
-        this.depthDeadband = Math.max(0.01, 0.30 * this.depthNoise);
-        this.minDepthChange = Math.max(2, Math.ceil(100 * Math.expm1(1.6 * this.depthDeadband))) / 100;
+        const deviations = this.samples.map(({ pose }) => Math.abs(heightDelta(aggregate, pose)));
+        this.heightNoise = quantile(deviations, 0.9);
+        this.heightDeadband = Math.max(0.01, 0.30 * this.heightNoise);
+        this.minHeightChange = Math.max(2, Math.ceil(100 * 1.6 * this.heightDeadband)) / 100;
         const tilt = this.samples.map(({ pose }) => Math.abs(angleDelta(pose.theta, aggregate.theta)));
         this.rollNoise = quantile(tilt, 0.9);
         this.rollDeadband = Math.max(Math.PI / 120, 0.30 * this.rollNoise);
@@ -266,23 +266,23 @@ export class Calibration {
       }
     } else {
       const n = this.neutral!;
-      const { depth: z, angle, quality } = relative(n, aggregate);
-      this.value = depth ? z : angle;
+      const { vertical: offset, angle, quality } = relative(n, aggregate);
+      this.value = verticalStep ? offset : angle;
       if (!quality) reason = '请让左手掌保持与中立时相近的朝向';
-      else if (depth) {
-        const sign = step === 'pull' ? -1 : 1;
-        const depths = this.samples.map(({ pose }) => logScale(n, pose));
-        const early = sign * center(depths.slice(0, half)), late = sign * center(depths.slice(half));
-        const target = Math.log1p(sign * this.minDepthChange) * sign;
-        if (Math.abs(angle) > 0.42) reason = '推拉时保持左手的中立倾角';
-        else if (sign * Math.expm1(z) + 1e-9 < this.minDepthChange)
-          reason = step === 'pull' ? '请把左手再往胸前收一点，远离镜头' : '请把左手再往镜头推一点';
-        else if (Math.min(early, late) < target * 0.65 || sign * center(depths) <= this.depthDeadband)
+      else if (verticalStep) {
+        const sign = step === 'up' ? 1 : -1;
+        const offsets = this.samples.map(({ pose }) => heightDelta(n, pose));
+        const early = sign * center(offsets.slice(0, half)), late = sign * center(offsets.slice(half));
+        const target = this.minHeightChange;
+        if (Math.abs(angle) > 0.42) reason = '上下移动时保持左手的中立倾角';
+        else if (sign * offset + 1e-9 < this.minHeightChange)
+          reason = step === 'up' ? '请把左手再抬高一点' : '请把左手再放低一点';
+        else if (Math.min(early, late) < target * 0.65 || sign * center(offsets) <= this.heightDeadband)
           reason = '左手移到目标位置后稍停，让采样中心稳定';
-        else if (!reason) this.limits[step] = center(depths);
-      } else if (Math.abs(z) > 0.20 || ((step === 'left' ? angle : -angle) * 180) / Math.PI + 1e-8 < this.minTurnDegrees)
-        reason = '保持前后位置，轻轻向' + (step === 'left' ? '左' : '右') + '转一点';
-      if (!reason && !depth) this.limits[step] = angle;
+        else if (!reason) this.limits[step] = center(offsets);
+      } else if (Math.abs(offset) > 0.20 || ((step === 'left' ? angle : -angle) * 180) / Math.PI + 1e-8 < this.minTurnDegrees)
+        reason = '保持中立高度，轻轻向' + (step === 'left' ? '左' : '右') + '转一点';
+      if (!reason && !verticalStep) this.limits[step] = angle;
     }
     if (reason) {
       this.detail = [travel, reason].filter(Boolean).join(' · ');

@@ -67,7 +67,6 @@ export function flightPanel(signal: AbortSignal, hooks: Hooks) {
     element('guide-number').textContent = '步骤 ' + (i + 1) + ' / ' + guideSteps.length;
     title.textContent = heading;
     element('guide-instruction').textContent = instruction;
-    element('guide-view').textContent = next === 'pull' || next === 'push' ? '侧面' : '镜像正面';
     panel.dataset.step = next;
     progress.forEach((item, n) => {
       item.classList.toggle('done', n < i);

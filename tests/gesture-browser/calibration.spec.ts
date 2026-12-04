@@ -15,28 +15,28 @@ test('T29–T31 left-hand identification, mirror display, calibration failure an
   await page.locator('#identify').click();
   await page.clock.runFor(2300);
   await expect(page.locator('#collect')).toBeEnabled();
-  const pose = async (scale: number, angle: number) =>
-    page.evaluate(([s, a]) => Reflect.get(window, 'setPose')(s, a, true), [scale, angle]);
+  const pose = async (offset: number, angle: number) =>
+    page.evaluate(([s, a]) => Reflect.get(window, 'setPose')(s, a, true), [offset, angle]);
   const capture = async (s: number, a: number, ms: number) => {
     await pose(s, a);
     await page.locator('#collect').click();
     await page.clock.runFor(ms);
   };
-  await capture(1, 0, 4300);
-  await expect(page.locator('#collect')).toContainText('后拉');
-  await capture(0.99, 0, 3300);
+  await capture(0, 0, 4300);
+  await expect(page.locator('#collect')).toContainText('抬高');
+  await capture(0.01, 0, 3300);
   await expect(page.locator('#progress')).toContainText('目标 2%');
   await page.clock.runFor(9300);
   await expect(page.locator('#collect')).toBeEnabled();
-  await capture(0.95, 0.17, 3300);
-  await capture(1.23, 0, 3300);
-  await capture(1, 0.5, 3300);
-  await capture(1, -0.51, 3300);
+  await capture(0.05, 0.17, 3300);
+  await capture(-0.23, 0, 3300);
+  await capture(0, 0.5, 3300);
+  await capture(0, -0.51, 3300);
   await expect(page.locator('#run')).toBeEnabled();
-  await pose(1, 0);
+  await pose(0, 0);
   await page.clock.runFor(1000);
   await expect(page.locator('#readout')).toContainText('ENGAGED');
-  await pose(0.8, -0.51);
+  await pose(0.2, -0.51);
   await page.clock.runFor(900);
   const axes = (await page.locator('#readout').innerText()).split('\n').slice(2, 4);
   expect(axes).toEqual(['滚转  原始 1.00  滤波 1.00', '俯仰  原始 1.00  滤波 1.00']);
@@ -44,7 +44,7 @@ test('T29–T31 left-hand identification, mirror display, calibration failure an
   await page.clock.runFor(100);
   expect((await page.locator('#readout').innerText()).split('\n').slice(2, 4)).toEqual(axes);
   await page.locator('#condition').fill('synthetic test');
-  await pose(1, 0);
+  await pose(0, 0);
   await page.locator('#run').click();
   await page.clock.runFor(4650);
   await page.locator('#cancel').click();

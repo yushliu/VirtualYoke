@@ -24,7 +24,7 @@ const video = document.querySelector('video')!,
 const mirror = element<HTMLInputElement>('mirror'),
   condition = element<HTMLInputElement>('condition');
 const output = element<HTMLTextAreaElement>('output');
-const names = { neutral: '中立', pull: '后拉', push: '前推', left: '左转', right: '右转' };
+const names = { neutral: '中立', up: '抬高', down: '放低', left: '左转', right: '右转' };
 const handInput = new YokeSignal();
 let tracker = new LeftHandTracker(),
   cal = new Calibration(),
@@ -53,7 +53,7 @@ const prepareMs = 1800,
   measureMs = 1100,
   trialMs = prepareMs + settleMs + measureMs;
 let travelSamples: number[][] = [[], [], []];
-const isDepth = (i: number) => labels[i] === 'pull' || labels[i] === 'push';
+const isVertical = (i: number) => labels[i] === 'up' || labels[i] === 'down';
 let ticker = 0;
 const fmt = (v: number | undefined) => (v === undefined ? '—' : v.toFixed(2));
 
@@ -126,8 +126,8 @@ function sample(s: Sample) {
     progress.textContent = cal.message;
     if (!cal.collecting && cal.attempts.length) {
       const a = cal.attempts.at(-1)!;
-      if (a.step === 'pull' || a.step === 'push')
-        progress.textContent += ' · 投影掌幅变化 ' + ((Math.exp(a.value) - 1) * 100).toFixed(1) + '%';
+      if (a.step === 'up' || a.step === 'down')
+        progress.textContent += ' · 相对中立高度 ' + (a.value * 100).toFixed(1) + '%';
     }
     if (!cal.collecting) {
       retryAt = 0;
@@ -153,8 +153,8 @@ function sample(s: Sample) {
       if (releaseSeen && recovery === null && elapsed >= prepareMs && filter.state === 'ENGAGED')
         recovery = elapsed - prepareMs;
     }
-    const halfMs = isDepth(index) ? settleMs : 0;
-    if (raw && isDepth(index)) {
+    const halfMs = isVertical(index) ? settleMs : 0;
+    if (raw && isVertical(index)) {
       const phase = elapsed < prepareMs ? 0 : elapsed < prepareMs + halfMs ? 1 : 2;
       const inWindow =
         phase === 0
@@ -162,7 +162,7 @@ function sample(s: Sample) {
           : phase === 1
             ? elapsed >= prepareMs + halfMs - 600
             : elapsed >= prepareMs + halfMs + settleMs;
-      if (inWindow && elapsed < trialMs + halfMs) travelSamples[phase]!.push(raw.zProxy);
+      if (inWindow && elapsed < trialMs + halfMs) travelSamples[phase]!.push(raw.verticalTravel);
     }
     if (elapsed >= prepareMs + halfMs + settleMs && elapsed < trialMs + halfMs)
       windowReadings.push({
@@ -204,18 +204,18 @@ function tick() {
   if (trialStart) {
     const elapsed = now - trialStart,
       label = labels[index]!;
-    const halfMs = isDepth(index) ? settleMs : 0,
+    const halfMs = isVertical(index) ? settleMs : 0,
       duration = trialMs + halfMs;
     if (elapsed >= duration) {
       const trial = measureTrial(label, windowReadings, recovery);
-      if (isDepth(index)) {
+      if (isVertical(index)) {
         const [a, b, c] = travelSamples.map((s) => (s.length >= 3 ? median(s) : null));
         trial.travel = {
-          neutralLogScale: a ?? null,
-          halfLogScale: b ?? null,
-          fullLogScale: c ?? null,
+          neutralHeightOffset: a ?? null,
+          halfHeightOffset: b ?? null,
+          fullHeightOffset: c ?? null,
           monotonic:
-            a != null && b != null && c != null && (label === 'pull' ? a > b && b > c : a < b && b < c),
+            a != null && b != null && c != null && (label === 'up' ? a < b && b < c : a > b && b > c),
         };
       }
       trials.push(trial);
@@ -359,18 +359,18 @@ button('report').onclick = () => {
       score(results.inactiveRollMedian) +
       ' / ' +
       score(results.inactivePitchMedian),
-    '俯仰行程（后拉 / 前推） ' +
-      score(results.pitchMedian.pull) +
+    '俯仰行程（抬高 / 放低） ' +
+      score(results.pitchMedian.up) +
       ' / ' +
-      score(results.pitchMedian.push) +
-      ' · 推拉分级单调 ' +
-      results.monotonicDepth.ordered +
+      score(results.pitchMedian.down) +
+      ' · 高度分级单调 ' +
+      results.monotonicHeight.ordered +
       '/' +
-      results.monotonicDepth.total,
+      results.monotonicHeight.total,
   ].join('\n');
   output.value = JSON.stringify(
     {
-      protocol: 'GestureFlight Phase 5 v1',
+      protocol: 'GestureFlight Phase 5 v2 (vertical wrist travel)',
       started,
       environment: {
         browser: navigator.userAgent,

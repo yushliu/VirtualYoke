@@ -1,26 +1,27 @@
 import type { Page } from '@playwright/test';
 export async function installSyntheticHands(page: Page, keepRealInference = false) {
   await page.addInitScript((keepWorker) => {
-    let scaleCenter = 1,
+    let heightOffset = 0, leftSize = 1,
       angleCenter = 0,
-      scaleJitter = 0, angleJitter = 0, frame = 0,
-      single = true, leftVisible = true, rightScale = 1, rightAngle = 0;
+      heightJitter = 0, angleJitter = 0, frame = 0,
+      single = true, leftVisible = true, rightOffset = 0, rightAngle = 0;
     Object.assign(window, {
       setLeftVisible: (visible: boolean) => { leftVisible = visible; },
-      setRightPose: (scale: number, angle: number) => { rightScale = scale; rightAngle = angle; },
-      setPose: (s: number, a: number, one: boolean) => {
-        scaleCenter = s;
+      setRightPose: (offset: number, angle: number) => { rightOffset = offset; rightAngle = angle; },
+      setLeftSize: (scale: number) => { leftSize = scale; },
+      setPose: (offset: number, a: number, one: boolean) => {
+        heightOffset = offset;
         angleCenter = a;
         single = one;
         leftVisible = true;
       },
     });
-    Object.assign(window, { setJitter: (scale: number, angle: number) => {
-      scaleJitter = scale; angleJitter = angle;
+    Object.assign(window, { setJitter: (height: number, angle: number) => {
+      heightJitter = height; angleJitter = angle;
     } });
-    const hand = (side: number, scale: number, angle: number) => {
+    const hand = (side: number, offset: number, angle: number, scale = 1) => {
       // Rotate each landmark in pilot-view pixels, then project to the unmirrored camera.
-      const cx = 320 + side * 120, cy = 240;
+      const cx = 320 + side * 120, cy = 240 + 480 * offset;
       const points = Array.from({ length: 21 }, (_, i) => {
         const j = Math.floor((i - 1) / 4), k = (i - 1) % 4;
         const dx = i ? (j - 2.5) * 13 : 0, dy = i ? 43 + 10 * k : 0;
@@ -38,8 +39,8 @@ export async function installSyntheticHands(page: Page, keepRealInference = fals
     };
     const fixtureHands = () => {
       const noise = [1, -1, 0.65, -0.65][frame++ % 4]!;
-      const scale = scaleCenter * (1 + scaleJitter * noise), angle = angleCenter + angleJitter * noise;
-      return [...(single ? [] : [hand(1, rightScale, rightAngle)]), ...(leftVisible ? [hand(-1, scale, angle)] : [])];
+      const offset = heightOffset + heightJitter * noise, angle = angleCenter + angleJitter * noise;
+      return [...(single ? [] : [hand(1, rightOffset, rightAngle)]), ...(leftVisible ? [hand(-1, offset, angle, leftSize)] : [])];
     };
     if (keepWorker) {
       // Preserve the actual WASM workload and original capture timestamps. Only the

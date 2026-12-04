@@ -4,8 +4,8 @@ export const labels = [
   'neutral',
   'left',
   'right',
-  'pull',
-  'push',
+  'up',
+  'down',
   'combined',
   'release',
   'regrip',
@@ -15,9 +15,9 @@ export const instructions: Record<Label, string> = {
   neutral: '左手自然轻握，保持中立',
   left: '只向左转动',
   right: '只向右转动',
-  pull: '只向身体拉回',
-  push: '只向摄像头前推',
-  combined: '向右转动，同时向身体拉回',
+  up: '只把左手向上抬高',
+  down: '只把左手向下放低',
+  combined: '向右转动，同时抬高左手',
   release: '左手入镜，张开手指',
   regrip: '重新握持，回到设定的中立位',
 };
@@ -41,16 +41,16 @@ export interface Trial {
   recoveryMs: number | null;
   covered: boolean;
   travel?: {
-    neutralLogScale: number | null;
-    halfLogScale: number | null;
-    fullLogScale: number | null;
+    neutralHeightOffset: number | null;
+    halfHeightOffset: number | null;
+    fullHeightOffset: number | null;
     monotonic: boolean;
   };
   neutralAbs: number[];
   inactiveAbs: number[];
   neutralShift: number | null;
 }
-const directionLabels: Label[] = ['left', 'right', 'pull', 'push', 'combined'];
+const directionLabels: Label[] = ['left', 'right', 'up', 'down', 'combined'];
 export function measureTrial(label: Label, readings: Reading[], recoveryMs: number | null): Trial {
   const valid = readings.filter((s) => s.engaged && s.axes);
   const roll = valid.map((s) => s.axes!.roll),
@@ -66,8 +66,8 @@ export function measureTrial(label: Label, readings: Reading[], recoveryMs: numb
   const expected: Partial<Record<Label, boolean>> = {
     left: sufficient && r !== null && r < -0.08,
     right: sufficient && r !== null && r > 0.08,
-    pull: sufficient && p !== null && p > 0.08,
-    push: sufficient && p !== null && p < -0.08,
+    up: sufficient && p !== null && p > 0.08,
+    down: sufficient && p !== null && p < -0.08,
     combined: sufficient && r !== null && r > 0.08 && p !== null && p > 0.08,
   };
   const neutral = label === 'neutral';
@@ -87,7 +87,7 @@ export function measureTrial(label: Label, readings: Reading[], recoveryMs: numb
     inactiveAbs:
       label === 'left' || label === 'right'
         ? pitch.map(Math.abs)
-        : label === 'pull' || label === 'push'
+        : label === 'up' || label === 'down'
           ? roll.map(Math.abs)
           : [],
     neutralShift:
@@ -128,7 +128,7 @@ export function summarize(trials: Trial[]) {
     0.95,
   );
   const inactiveRoll = statistic(
-    trials.filter((t) => t.label === 'pull' || t.label === 'push').flatMap((t) => t.inactiveAbs),
+    trials.filter((t) => t.label === 'up' || t.label === 'down').flatMap((t) => t.inactiveAbs),
     0.5,
   );
   const inactivePitch = statistic(
@@ -140,8 +140,8 @@ export function summarize(trials: Trial[]) {
       trials.filter((t) => t.label === l && t.pitch !== null).map((t) => t.pitch!),
       0.5,
     );
-  const pull = pitchReach('pull'),
-    push = pitchReach('push');
+  const up = pitchReach('up'),
+    down = pitchReach('down');
   const gripAccuracy = ratio(tp + tn, trials.length),
     falseEngagement = ratio(negative.filter((t) => t.falseEngagement).length, negative.length);
   const signAccuracy = ratio(validDirections.filter((t) => t.signOK).length, validDirections.length);
@@ -152,8 +152,8 @@ export function summarize(trials: Trial[]) {
       (t.label === 'release' || t.valid >= 0.8 * t.frames) &&
       (t.label !== 'regrip' || t.recoveryMs !== null),
   );
-  const depthTrials = trials.filter((t) => t.label === 'pull' || t.label === 'push');
-  const monotonicTrials = depthTrials.filter((t) => t.travel?.monotonic).length;
+  const verticalTrials = trials.filter((t) => t.label === 'up' || t.label === 'down');
+  const monotonicTrials = verticalTrials.filter((t) => t.travel?.monotonic).length;
   const passes =
     measurable &&
     gripAccuracy !== null &&
@@ -168,12 +168,12 @@ export function summarize(trials: Trial[]) {
     inactiveRoll <= 0.15 &&
     inactivePitch !== null &&
     inactivePitch <= 0.15 &&
-    pull !== null &&
-    pull >= 0.7 &&
-    push !== null &&
-    push <= -0.7;
+    up !== null &&
+    up >= 0.7 &&
+    down !== null &&
+    down <= -0.7;
   return {
-    monotonicDepth: { ordered: monotonicTrials, total: depthTrials.length },
+    monotonicHeight: { ordered: monotonicTrials, total: verticalTrials.length },
     sessionThresholds: complete ? (passes ? 'PASS' : 'FAIL') : 'INCOMPLETE',
     counts,
     grip: {
@@ -193,7 +193,7 @@ export function summarize(trials: Trial[]) {
     neutralP95,
     inactiveRollMedian: inactiveRoll,
     inactivePitchMedian: inactivePitch,
-    pitchMedian: { pull, push },
+    pitchMedian: { up, down },
     maxNeutralShift: statistic(
       trials.flatMap((t) => (t.neutralShift === null ? [] : [t.neutralShift])),
       1,
