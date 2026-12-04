@@ -39,7 +39,7 @@ test('T29–T31 left-hand identification, mirror display, calibration failure an
   await pose(0.345, -0.51);
   await page.clock.runFor(900);
   const axes = (await page.locator('#readout').innerText()).split('\n').slice(2, 4);
-  expect(axes).toEqual(['滚转  原始 1.00  档位 3  滤波 1.00', '俯仰  原始 1.00  档位 2  滤波 1.00']);
+  expect(axes).toEqual(['滚转  原始 1.00  滤波 1.00', '俯仰  原始 1.00  滤波 1.00']);
   await page.locator('#mirror').uncheck();
   await page.clock.runFor(100);
   expect((await page.locator('#readout').innerText()).split('\n').slice(2, 4)).toEqual(axes);

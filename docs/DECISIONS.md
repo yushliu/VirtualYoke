@@ -96,6 +96,10 @@ The owner requested the integrated simulator and chose to receive the local buil
 
 操作者反馈左肩参照的上下动作已大致通过试用，并要求在转向的同时抬头或压头。横向继续测左腕相对校准中立位的倾角，纵向沿用掌根相对左肩的高度。每帧独立选取横向左、右各三档和纵向上、下各两档。24 种双轴组合之外，两轴均可单独回中。档位边界设置双向切换余量，舵面平滑移向选定的目标。驾驶舱同时显示两项连续读数与目标档位。[双轴回归](../tests/ai-flight/production.spec.ts)
 
+## 恢复连续操纵，简化为四个斜向提示 · 2026-12-03
+
+操作者要求回到以左肩为参照的上一版手感。恢复 `db32b87` 的连续双轴映射、平滑和中立区。左腕转向和掌根高度同时生效。驾驶舱按当前操纵量显示左上、左下、右上或右下，也保留单独转向、抬头、压头和回中。[四个斜向回归](../tests/ai-flight/production.spec.ts)
+
 ## Release blockers / open questions
 
 - Validate wrist-height travel, neutral stability and simultaneous tilt on the operator’s camera.

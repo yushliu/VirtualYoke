@@ -39,7 +39,7 @@ The final demonstration is a complete manually flown airport circuit: start from
 | F19 | Traditional controls | Complete keyboard pitch/roll/yaw/throttle/engine/brake, map and view selection | [Gesture](docs/GESTURE_SPEC.md) |
 | A01 | AI mode activation | Preferred ON for new installation; explicit camera consent, switch OFF at any time | [Gesture](docs/GESTURE_SPEC.md) |
 | A02 | Local left-hand tracking | Webcam only, no mic, 21 left-hand landmarks, stable physical-left identity with either hand count, local preview | [Gesture](docs/GESTURE_SPEC.md) |
-| A03 | Left-hand virtual yoke | Continuous left-hand tilt and shoulder-relative palm height drive independent simultaneous commands. Three lateral levels per side and two pitch levels per direction give 24 active pairs, with separate neutral on each axis and smooth visual yoke motion | [Gesture](docs/GESTURE_SPEC.md) |
+| A03 | Left-hand virtual yoke | Continuous rotation for roll and steering, left palm-base height relative to the current left shoulder for pitch with a neutral band of ±6% frame height, four simultaneous turn/pitch directions with continuous magnitude, visual yoke motion | [Gesture](docs/GESTURE_SPEC.md) |
 | A04 | Automatic ground/air routing | AI controls all direction channels while enabled, ground steering and elevator on runway, coordinated yaw in air | [Gesture](docs/GESTURE_SPEC.md) |
 | A05 | Hybrid input ownership | Non-direction controls remain physical/clickable in both modes; no AI throttle/ignition/brake | [Gesture](docs/GESTURE_SPEC.md) |
 | A06 | Calibration and loss handling | Neutral calibration, filtering, timed fade to neutral on hand loss, continuous flight and automatic regrip, explicit resume after manual or system pause | [Gesture](docs/GESTURE_SPEC.md) |

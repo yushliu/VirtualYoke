@@ -204,7 +204,7 @@ test('starts with no left hand and resumes with a tilted hand at a new height', 
   await expect(page.locator('#rudder')).toHaveText('0%');
   await pose(0.13, 0, 0.13);
   await page.clock.runFor(500);
-  await expect(page.locator('#yoke-pitch')).toHaveText('抬头 1/2 档');
+  await expect(page.locator('#yoke-pitch-zone')).toHaveText('高于左肩 · 抬机头');
   expect(parseInt(await elevator.innerText())).toBeCloseTo(50, -1);
   // Translate shoulder and palm together; then lower only the palm to shoulder level.
   await page.evaluate(() => Reflect.get(window, 'setShoulderY')(0.35));
@@ -213,7 +213,7 @@ test('starts with no left hand and resumes with a tilted hand at a new height', 
   expect(parseInt(await elevator.innerText())).toBeCloseTo(50, -1);
   await pose(0.15, 0, 0.13);
   await page.clock.runFor(800);
-  await expect(page.locator('#yoke-pitch')).toHaveText('俯仰回中');
+  await expect(page.locator('#yoke-pitch-zone')).toHaveText('左肩附近 · 俯仰中立');
   await expect(elevator).toHaveText('0%');
   await page.evaluate(() => Reflect.get(window, 'setShoulderY')(0.50));
   await pose(0.13, 0.25, 0.13);
@@ -239,7 +239,7 @@ test('starts with no left hand and resumes with a tilted hand at a new height', 
   await expect(page.locator('#status')).toHaveText('已暂停');
   await toggle.click();
   await page.clock.runFor(500);
-  await expect(page.locator('#yoke-pitch')).toHaveText('压头 1/2 档');
+  await expect(page.locator('#yoke-pitch-zone')).toHaveText('低于左肩 · 压机头');
   expect(parseInt(await elevator.innerText())).toBeCloseTo(-50, -1);
   expect(parseInt(await page.locator('#rudder').innerText())).toBeGreaterThan(15);
   await pose(-0.28, 0, -0.10);
@@ -403,17 +403,17 @@ test('keeps steering and pitching through repeated centering, missed detections 
     await pose(0, -0.45);
     await page.clock.runFor(1400);
     expect(parseInt(await rudder.innerText())).toBeGreaterThan(22);
-    await expect(page.locator('#yoke-turn')).toHaveText('右转 3/3 档');
+    await expect(page.locator('#yoke-turn')).toHaveText('右转');
     await pose(0, 0);
     await page.clock.runFor(1400);
     await expect(rudder).toHaveText('0%');
-    await expect(page.locator('#yoke-turn')).toHaveText('转向回正');
+    await expect(page.locator('#yoke-turn')).toHaveText('回中');
     await page.evaluate(() => Reflect.get(window, 'setLeftVisible')(false));
     await page.clock.runFor(interval === 200 ? 800 : 210);
     await pose(0, 0.45);
     await page.clock.runFor(1400);
     expect(parseInt(await rudder.innerText())).toBeLessThan(-22);
-    await expect(page.locator('#yoke-turn')).toHaveText('左转 3/3 档');
+    await expect(page.locator('#yoke-turn')).toHaveText('左转');
     await pose(0.31, 0);
     await page.clock.runFor(1400);
     expect(parseInt(await elevator.innerText())).toBeGreaterThan(40);
@@ -427,45 +427,43 @@ test('keeps steering and pitching through repeated centering, missed detections 
   }
 });
 
-test('holds all 24 diagonal levels and both single axes in one flight with two numeric measurements', async ({ page, context }) => {
+test('recognizes the four diagonals and applies both continuous controls without a separate mode', async ({ page, context }) => {
   await context.grantPermissions(['camera']);
   await page.clock.install();
   await installSyntheticHands(page);
   await page.goto('./');
   await page.locator('#yoke-enable').click();
   await expect(page.locator('#yoke-stage')).toHaveText('正在识别');
+  const pose = (height: number, tilt: number) => page.evaluate(([h, a]) =>
+    Reflect.get(window, 'setPose')(h, a, true), [height, tilt]);
   await page.clock.runFor(1000);
-  const pose = (height: number, angle: number) => page.evaluate(([h, a]) =>
-    Reflect.get(window, 'setPose')(h, a, false), [height, angle]);
-  for (const [h, a] of [[0, 0], [0.13, 0], [-0.13, 0], [0, 0.48], [0, -0.48]] as const) {
+  for (const [h, a] of [[0, 0], [0.12, 0], [-0.12, 0], [0, 0.48], [0, -0.48]] as const) {
     await pose(h, a);
     await page.clock.runFor(2500);
   }
   await page.locator('#toggle').click();
-  const pair = async (roll: number, pitch: number) => {
-    const height = Math.sign(pitch) * (Math.abs(pitch) === 1 ? 0.13 : 0.21);
-    const angle = -roll * 0.16;
-    await pose(height, angle);
-    await page.clock.runFor(1150);
-    const rollLabel = roll ? (roll > 0 ? '右转 ' : '左转 ') + Math.abs(roll) + '/3 档' : '转向回正';
-    const pitchLabel = pitch ? (pitch > 0 ? '抬头 ' : '压头 ') + Math.abs(pitch) + '/2 档' : '俯仰回中';
-    await expect(page.locator('#yoke-turn')).toHaveText(rollLabel);
-    await expect(page.locator('#yoke-pitch')).toHaveText(pitchLabel);
-    const measuredTilt = parseFloat(await page.locator('#yoke-angle').innerText());
-    expect(Math.abs(measuredTilt + angle * 180 / Math.PI)).toBeLessThan(1);
-    expect(parseInt(await page.locator('#yoke-height').innerText())).toBe(Math.round(height * 100) || 0);
-    expect(parseInt(await page.locator('#elevator').innerText())).toBe(pitch * 50);
-    expect(parseInt(await page.locator('#rudder').innerText())).toBe(roll * 15);
+  const label = page.locator('#yoke-turn');
+  const check = async (height: number, tilt: number, direction: string, expectedPitch: number) => {
+    await pose(height, tilt);
+    await page.clock.runFor(1200);
+    await expect(label).toBeVisible();
+    await expect(label).toHaveText(direction);
+    const pitch = parseInt(await page.locator('#elevator').innerText());
+    const turn = parseInt(await page.locator('#rudder').innerText());
+    expect(pitch).toBe(expectedPitch);
+    return turn;
   };
-  const rollLevels = [-3, -2, -1, 1, 2, 3];
-  for (const pitch of [-2, -1, 1, 2]) {
-    for (const roll of rollLevels) await pair(roll, pitch);
-    rollLevels.reverse();
-  }
-  await pair(2, -1);
-  await pair(2, 0);
-  await pair(0, -1);
-  await pair(0, 0);
+  const left = await check(0.102, 0.22, '左上', 30);
+  expect(left).toBeLessThan(-5);
+  expect(await check(-0.144, 0.22, '左下', -60)).toBe(left);
+  const right = await check(-0.144, -0.26, '右下', -60);
+  expect(right).toBeGreaterThan(5);
+  expect(await check(0.102, -0.26, '右上', 30)).toBe(right);
+  // Change the magnitude inside one quadrant, then release each axis separately.
+  expect(await check(0.123, -0.26, '右上', 45)).toBe(right);
+  expect(await check(0.123, 0, '抬头', 45)).toBe(0);
+  expect(await check(0, -0.26, '右转', 0)).toBe(right);
+  expect(await check(0, 0, '回中', 0)).toBe(0);
   await expect(page.locator('#status')).toHaveText('仿真运行中');
 });
 

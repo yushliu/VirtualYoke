@@ -581,8 +581,6 @@ main.in-yoke-setup { max-width: none; padding: 0; }
 .yoke-preview { position:relative; width:clamp(95px,14vw,160px); aspect-ratio:4/3; background:#162526; border-radius:6px; overflow:hidden; }
 .yoke-preview video, .yoke-preview canvas { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; transform:scaleX(-1); }
 #yoke-pitch-zone { margin: 4px 0 0; color: #b9d8cc; font-size: 12px; text-align: center; }
-#yoke-axes { display: grid; gap: 2px; margin-top: 4px; color: #c6e4d9; font-size: .85rem; font-variant-numeric: tabular-nums; }
-#yoke-axes[hidden] { display: none; }
 #yoke-message { margin:4px 0; }
 #perf-output, #log-text {
   width: 100%;
