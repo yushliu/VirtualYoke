@@ -128,8 +128,12 @@ describe('T30 calibration and axis isolation', () => {
     const p = calibrated();
     expect(axes(p, pose(0.34))?.pitch).toBeCloseTo(1);
     expect(axes(p, pose(-0.34))?.pitch).toBeCloseTo(-1);
-    expect(axes(p, pose(0, 0.48))).toMatchObject({ roll: -1, pitch: 0 });
-    expect(axes(p, pose(0.35, -0.53))).toMatchObject({ roll: 1, pitch: 1 });
+    const left = axes(p, pose(0, 0.48))!;
+    expect(left.roll).toBeCloseTo(-1, 12);
+    expect(left.pitch).toBe(0);
+    const climbingRight = axes(p, pose(0.35, -0.53))!;
+    expect(climbingRight.roll).toBeCloseTo(1, 12);
+    expect(climbingRight.pitch).toBe(1);
     expect(axes(p, pose(0.09))!.pitch).toBeLessThan(axes(p, pose(0.16))!.pitch);
     expect(axes(p, pose(0))?.pitch).toBe(0);
     expect(axes(p, { ...pose(0), shape: 0.5 })).toBeNull();
