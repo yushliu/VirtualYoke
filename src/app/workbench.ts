@@ -98,7 +98,7 @@ export function mountWorkbench(): () => void {
     },
     mark: log.mark,
     complete() {
-      notice('左手设定完成，请回到中立位后开始或继续飞行。');
+      notice('左手设定完成。');
       log.mark('左手校准完成');
     },
   });
@@ -503,7 +503,7 @@ export function mountWorkbench(): () => void {
         return;
       }
       if (yoke.selected && !yoke.tracking.resume(performance.now())) {
-        notice('请校准后回到水平中立握持。');
+        notice('请完成设定，在舒服的位置轻握并摆回中立倾角。');
         return;
       }
       session.resume();

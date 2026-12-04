@@ -68,6 +68,10 @@ The owner requested the integrated simulator and chose to receive the local buil
 
 根据操作者反馈，将前后推拉替换为上下移动。以中立时左手腕的画面高度为基准，抬高手腕抬头，放低手腕压头。校准分别采集上下端点，抗抖处理使用画面高度的比例。左手腕同时可以倾斜以控制转向，右手继续仅显示。驾驶舱机械操纵盘继续反映飞机实际舵量。[手势映射](GESTURE_SPEC.md#4-continuous-mapping)
 
+## 转向与接管时的手部位置 · 2026-12-03
+
+左转、右转校准和接管就绪均按左手倾角判断。开始或从暂停恢复时，操作者可以把左手放在镜头内任意舒服的位置。有效轻握并摆回中立倾角约 0.3 秒后，手动开始会把此刻的滤波手腕高度定为俯仰中立位。原先校准的上下行程仍然有效。连续飞行时保持该高度参考，短暂遮挡后重获相同姿势也沿用该参考。[手势规格](GESTURE_SPEC.md)
+
 ## Release blockers / open questions
 
 - Validate wrist-height travel, neutral stability and simultaneous tilt on the operator’s camera.

@@ -105,3 +105,28 @@ it('never bridges invalid current observations or a different calibration with a
   expect(signal.update(profile, pose(0, 0), 500)).toMatchObject({ pitch: 0, roll: 0 });
   expect(signal.update({ ...profile }, pose(-0.17, -0.48), 550)!.pitch).toBeCloseTo(-1);
 });
+
+it('keeps the new neutral height and calibrated travel when the wrist wobbles away from the setup position', () => {
+  const calibration = new Calibration();
+  let t = 0;
+  for (const [offset, tilt] of targets) {
+    calibration.begin();
+    while (calibration.collecting && t < 10000) {
+      calibration.add(pose(offset, tilt), t);
+      t += 50;
+    }
+  }
+  const profile = calibration.profile!, signal = new YokeSignal();
+  for (let i = 0; i < 36; i++, t += 50)
+    signal.update(profile, pose(0.24 + (i % 2 ? 0.05 : -0.05), 0), t);
+  signal.centerPitch();
+  const capturedHeight = signal.pitchOrigin;
+  expect(capturedHeight).toBeCloseTo(0.24);
+  for (let i = 0; i < 30; i++, t += 50)
+    expect(Math.abs(signal.update(profile, pose(0.24 + (i % 2 ? 0.05 : -0.05), 0), t)!.pitch)).toBeLessThan(0.1);
+  expect(signal.update(profile, null, t)).toBeNull();
+  expect(signal.update(profile, pose(0.24, 0), t + 50)?.pitch).toBe(0);
+  expect(signal.update(profile, pose(capturedHeight + profile.down, 0), t + 250)!.pitch).toBeCloseTo(-1);
+  expect(signal.update({ ...profile }, pose(0, 0), t + 300)?.pitch).toBe(0);
+  expect(signal.pitchOrigin).toBe(0);
+});

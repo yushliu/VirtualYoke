@@ -29,8 +29,8 @@ export function flightPanel(signal: AbortSignal, hooks: Hooks) {
     off = btn('yoke-off');
   const animate = motionGuide(element('guide-motion') as HTMLCanvasElement, signal);
   const progress = Array.from(panel.querySelectorAll('.setup-steps li'));
-  const tracking = new FlightTracking();
   const handInput = new YokeSignal();
+  const tracking = new FlightTracking(() => handInput.centerPitch());
   let selected = false, setup = false, online = false, readyModel = false;
   let step: GuideStep | null = null, prepareUntil = 0, retryAt = 0;
   let tracker = new LeftHandTracker(), cal = new Calibration(), format = '', previousState = '';
@@ -106,8 +106,8 @@ export function flightPanel(signal: AbortSignal, hooks: Hooks) {
       hooks.mark(message.textContent!);
     }
     if (out.pause) {
-      suspend('追踪丢失，回中稳定后手动继续');
-      status('追踪丢失，回中稳定后手动继续');
+      suspend('左手追踪丢失，重新轻握并摆正手腕后可手动继续');
+      status('左手追踪丢失，重新轻握并摆正手腕后可手动继续');
     }
     return out;
   }
@@ -165,8 +165,11 @@ export function flightPanel(signal: AbortSignal, hooks: Hooks) {
     const raw = handInput.update(cal.profile, obs.pose, s.timestamp);
     tracking.sample(raw, s.timestamp);
     hooks.sample(!!raw, now, tracking.active && tracking.poll(now).state === 'ENGAGED');
-    if (cal.profile && !tracking.active)
-      status(tracking.ready(now) ? '左手就绪，点击开始或继续。' : '请左手回到设定的中立位，保持至少 0.3 秒。');
+    if (cal.profile && !tracking.active) {
+      if (tracking.ready(now)) status('左手就绪，点击开始或继续。当前高度将作为俯仰中立位。');
+      else if (!raw) status(obs.reason || '请让左手掌朝向镜头，保持轻握。');
+      else status('在任意舒服的位置轻握，手腕摆回设定时的中立倾角，保持约 0.3 秒。');
+    }
     hooks.wake();
   }
   function openSetup() {

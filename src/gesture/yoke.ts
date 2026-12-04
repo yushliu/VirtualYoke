@@ -22,6 +22,8 @@ export interface Axes {
   roll: number;
   pitch: number;
 }
+export const hasNeutralTilt = (input: Axes) => Math.abs(input.roll) <= 0.12;
+
 export const steps = ['neutral', 'up', 'down', 'left', 'right'] as const;
 type Step = (typeof steps)[number];
 export interface Profile {
@@ -61,10 +63,11 @@ function mappedAxes(profile: Profile, angle: number, vertical: number) {
   };
 }
 
-export function axes(profile: Profile, p: Pose) {
+export function axes(profile: Profile, p: Pose, pitchOrigin = 0) {
   const { angle, vertical, quality } = relative(profile.neutral, p);
   if (!(quality > 0)) return null;
-  return { ...mappedAxes(profile, angle, vertical), quality, verticalTravel: vertical };
+  const travel = vertical - pitchOrigin;
+  return { ...mappedAxes(profile, angle, travel), quality, verticalTravel: travel };
 }
 
 // Estimate motion in camera units, before a short calibration range can amplify and clip it.
@@ -74,10 +77,20 @@ export class YokeSignal {
   private last = -Infinity;
   private vertical = 0;
   private angle = 0;
+  private origin = 0;
+  get pitchOrigin() { return this.origin; }
+
+  centerPitch() {
+    // Shift in camera units so a wrist beyond the old calibrated endpoint keeps its full range.
+    this.origin += this.vertical;
+    for (const sample of this.samples) sample.vertical -= this.vertical;
+    this.vertical = 0;
+  }
 
   update(profile: Profile | undefined, pose: Pose | null, t: number) {
     if (!Number.isFinite(t) || t <= this.last) return null;
     const dt = Math.min(120, t - this.last);
+    if (profile !== this.profile) this.origin = 0;
     const measurement = profile && pose ? relative(profile.neutral, pose) : null;
     if (profile !== this.profile || t - this.last > 120 || !measurement || !(measurement.quality > 0)) {
       this.samples = [];
@@ -86,7 +99,7 @@ export class YokeSignal {
     this.last = t;
     this.profile = profile;
     if (!profile || !measurement || !(measurement.quality > 0)) return null;
-    this.samples.push({ t, vertical: measurement.vertical, angle: measurement.angle });
+    this.samples.push({ t, vertical: measurement.vertical - this.origin, angle: measurement.angle });
     while (this.samples[0]!.t < t - 700) this.samples.shift();
     const estimate = (key: 'angle' | 'vertical', held: number, floor: number, noiseAtRest: number) => {
       const values = this.samples.map((s) => s[key]);
@@ -240,6 +253,7 @@ export class Calibration {
     const half = Math.floor(this.samples.length / 2);
     let noisy = false, drifting = false;
     for (const key of ['wristHeight', 'theta'] as const) {
+      if (key === 'wristHeight' && !isNeutral && !verticalStep) continue;
       const values = column(key);
       const width = (quantile(values, 0.85) - quantile(values, 0.15));
       const shift = Math.abs(center(values.slice(0, half)) - center(values.slice(half)));
@@ -280,8 +294,8 @@ export class Calibration {
         else if (Math.min(early, late) < target * 0.65 || sign * center(offsets) <= this.heightDeadband)
           reason = '左手移到目标位置后稍停，让采样中心稳定';
         else if (!reason) this.limits[step] = center(offsets);
-      } else if (Math.abs(offset) > 0.20 || ((step === 'left' ? angle : -angle) * 180) / Math.PI + 1e-8 < this.minTurnDegrees)
-        reason = '保持中立高度，轻轻向' + (step === 'left' ? '左' : '右') + '转一点';
+      } else if (((step === 'left' ? angle : -angle) * 180) / Math.PI + 1e-8 < this.minTurnDegrees)
+        reason = '轻轻向' + (step === 'left' ? '左' : '右') + '转一点';
       if (!reason && !verticalStep) this.limits[step] = angle;
     }
     if (reason) {
@@ -302,7 +316,7 @@ export class YokeFilter {
     this.last = this.lastValid = timestamp;
     this.state = 'ENGAGED';
   }
-  update(input: Axes | null, t: number): Axes {
+  update(input: Axes | null, t: number, onAcquire?: () => void): Axes {
     if (!Number.isFinite(t) || t <= this.last) return this.value;
     const dt = (t - this.last) / 1000;
     this.last = t;
@@ -318,9 +332,11 @@ export class YokeFilter {
     }
     this.lastValid = t;
     if (this.state === 'REACQUIRE') {
-      if (Math.max(Math.abs(input.pitch), Math.abs(input.roll)) > 0.12) this.stableSince = undefined;
+      if (!hasNeutralTilt(input)) this.stableSince = undefined;
       else this.stableSince ??= t;
       if (this.stableSince === undefined || t - this.stableSince < 300) return this.value;
+      onAcquire?.();
+      input = { roll: input.roll, pitch: 0 };
     }
     this.state = 'ENGAGED';
     const smooth = (raw: number, previous: number) => {

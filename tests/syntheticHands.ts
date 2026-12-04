@@ -1,13 +1,14 @@
 import type { Page } from '@playwright/test';
 export async function installSyntheticHands(page: Page, keepRealInference = false) {
   await page.addInitScript((keepWorker) => {
-    let heightOffset = 0, leftSize = 1,
+    let heightOffset = 0, leftSize = 1, leftXOffset = 0,
       angleCenter = 0,
       heightJitter = 0, angleJitter = 0, frame = 0,
       single = true, leftVisible = true, rightOffset = 0, rightAngle = 0;
     Object.assign(window, {
       setLeftVisible: (visible: boolean) => { leftVisible = visible; },
       setRightPose: (offset: number, angle: number) => { rightOffset = offset; rightAngle = angle; },
+      setLeftXOffset: (x: number) => { leftXOffset = x; },
       setLeftSize: (scale: number) => { leftSize = scale; },
       setPose: (offset: number, a: number, one: boolean) => {
         heightOffset = offset;
@@ -21,7 +22,7 @@ export async function installSyntheticHands(page: Page, keepRealInference = fals
     } });
     const hand = (side: number, offset: number, angle: number, scale = 1) => {
       // Rotate each landmark in pilot-view pixels, then project to the unmirrored camera.
-      const cx = 320 + side * 120, cy = 240 + 480 * offset;
+      const cx = 320 + side * 120 + (side < 0 ? leftXOffset * 640 : 0), cy = 240 + 480 * offset;
       const points = Array.from({ length: 21 }, (_, i) => {
         const j = Math.floor((i - 1) / 4), k = (i - 1) % 4;
         const dx = i ? (j - 2.5) * 13 : 0, dy = i ? 43 + 10 * k : 0;

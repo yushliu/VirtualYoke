@@ -1,7 +1,6 @@
-import { YokeFilter, type Axes } from './yoke';
+import { hasNeutralTilt, YokeFilter, type Axes } from './yoke';
 
 const zero = { roll: 0, pitch: 0 };
-const magnitude = (value: Axes) => Math.max(Math.abs(value.roll), Math.abs(value.pitch));
 
 // Wall-clock authority. Only acquisition timestamps from the current camera session enter here.
 export class FlightTracking {
@@ -15,6 +14,13 @@ export class FlightTracking {
   private similarSince = Infinity;
   private lastRaw: Axes | null = null;
   active = false;
+
+  constructor(private readonly centerPitch?: () => void) {}
+
+  private readonly takePitchReference = () => {
+    this.centerPitch?.();
+    if (this.lastRaw) this.lastRaw = { roll: this.lastRaw.roll, pitch: 0 };
+  };
 
   paused() {
     this.active = false;
@@ -30,14 +36,16 @@ export class FlightTracking {
   ready(now: number) {
     return (
       !!this.lastRaw &&
-      magnitude(this.lastRaw) <= 0.12 &&
+      hasNeutralTilt(this.lastRaw) &&
       this.lastSample - this.stableSince >= 300 &&
       now - this.lastSample <= 120 &&
       now >= this.lastSample
     );
   }
   resume(now: number) {
-    if (!this.ready(now)) return false;
+    if (this.active || !this.ready(now)) return false;
+    this.takePitchReference();
+    this.lastGood = this.lastRaw!;
     this.active = true;
     this.held = zero;
     this.filter.resumeFrom(zero, this.lastSample);
@@ -53,6 +61,7 @@ export class FlightTracking {
   }
   sample(raw: Axes | null, stamp: number) {
     if (!Number.isFinite(stamp) || stamp <= this.lastSample) return;
+    if (raw && (!Number.isFinite(raw.roll) || !Number.isFinite(raw.pitch))) raw = null;
     if (this.active && (stamp - this.lastValid > 120 || !raw)) this.lose();
     if (stamp - this.lastSample > 120) this.stableSince = Infinity;
     // Brief occlusion at a known pose can rejoin without moving the yoke back to center.
@@ -76,12 +85,13 @@ export class FlightTracking {
     } else this.similarSince = Infinity;
     this.lastRaw = raw;
     this.lastSample = stamp;
-    if (!raw || magnitude(raw) > 0.12) this.stableSince = Infinity;
+    if (!raw || !hasNeutralTilt(raw)) this.stableSince = Infinity;
     else this.stableSince = Math.min(this.stableSince, stamp);
-    const value = this.filter.update(raw, stamp);
+    if (!this.active) return;
+    const value = this.filter.update(raw, stamp, this.takePitchReference);
     if (!raw || this.filter.state !== 'ENGAGED') return;
     this.held = value;
-    this.lastGood = raw;
+    this.lastGood = this.lastRaw!;
     this.lastValid = stamp;
     this.losing = false;
   }

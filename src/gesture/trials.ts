@@ -19,7 +19,7 @@ export const instructions: Record<Label, string> = {
   down: '只把左手向下放低',
   combined: '向右转动，同时抬高左手',
   release: '左手入镜，张开手指',
-  regrip: '重新握持，回到设定的中立位',
+  regrip: '在舒服的位置重新轻握，手腕摆回设定时的中立倾角',
 };
 export interface Reading {
   t: number;

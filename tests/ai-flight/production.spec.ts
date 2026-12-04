@@ -150,6 +150,62 @@ test('T32–T36 production calibration, exclusive controls, independent right-ha
   await expect(page.locator('#status')).toHaveText('已暂停');
   await expect(page.locator('#power')).toHaveText(power!);
 });
+test('starts and resumes at different screen positions using tilt and the current wrist height', async ({ page, context }) => {
+  await context.grantPermissions(['camera']);
+  await page.clock.install();
+  await installSyntheticHands(page);
+  await page.goto('./');
+  const pose = async (height: number, tilt: number, x = 0) => {
+    await page.evaluate(([height, tilt, x]) => {
+      Reflect.get(window, 'setLeftXOffset')(x);
+      Reflect.get(window, 'setPose')(height, tilt, false);
+    }, [height, tilt, x]);
+  };
+  await page.locator('#yoke-enable').click();
+  await expect(page.locator('#yoke-stage')).toHaveText('正在识别');
+  await page.clock.runFor(1000);
+  for (const [step, height, tilt] of [
+    ['neutral', 0, 0], ['up', 0.12, 0], ['down', -0.12, 0],
+    ['left', 0.24, 0.48], ['right', -0.24, -0.48],
+  ] as const) {
+    await expect(page.locator('#yoke-panel')).toHaveAttribute('data-step', step);
+    await pose(height, tilt);
+    await page.clock.runFor(2500);
+  }
+  await expect(page.locator('#scene')).toBeVisible();
+  const toggle = page.locator('#toggle'), elevator = page.locator('#elevator');
+  await pose(0.20, 0, 0.13);
+  await page.clock.runFor(800);
+  await expect(toggle).toBeEnabled();
+  await expect(page.locator('#tick')).toHaveText('0');
+  await toggle.click();
+  await page.clock.runFor(500);
+  await expect(elevator).toHaveText('0%');
+  await pose(0.27, 0.25, 0.13);
+  await page.clock.runFor(750);
+  expect(parseInt((await elevator.innerText()))).toBeGreaterThan(30);
+  expect(parseInt(await page.locator('#rudder').innerText())).toBeLessThan(-5);
+  await page.evaluate(() => Reflect.get(window, 'setLeftVisible')(false));
+  await page.clock.runFor(650);
+  await expect(page.locator('#status')).toHaveText('已暂停');
+  await pose(-0.20, -0.45, -0.10);
+  await page.clock.runFor(650);
+  await expect(toggle).toBeDisabled();
+  await pose(-0.20, 0, -0.10);
+  await page.clock.runFor(800);
+  await expect(toggle).toBeEnabled();
+  await expect(page.locator('#status')).toHaveText('已暂停');
+  await toggle.click();
+  await page.clock.runFor(500);
+  await expect(elevator).toHaveText('0%');
+  await pose(-0.28, 0, -0.10);
+  await page.clock.runFor(750);
+  expect(parseInt(await elevator.innerText())).toBeLessThan(-30);
+  await pose(-0.12, 0, -0.10);
+  await page.clock.runFor(750);
+  expect(parseInt(await elevator.innerText())).toBeGreaterThan(30);
+});
+
 test('setup draws each visible hand while only the left hand can identify or complete a pose', async ({ page, context }) => {
   await context.grantPermissions(['camera']);
   await page.clock.install();
