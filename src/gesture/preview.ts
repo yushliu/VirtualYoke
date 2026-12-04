@@ -1,5 +1,5 @@
 import type { Detection, Shoulder } from './hands';
-import { shoulderDeadband } from './yoke';
+import { pitchEntryOffset } from './yoke';
 
 export function drawHands(ctx: CanvasRenderingContext2D, hands: Detection[], width: number, height: number, shoulder: Shoulder | null) {
   ctx.clearRect(0, 0, width, height);
@@ -14,7 +14,7 @@ export function drawHands(ctx: CanvasRenderingContext2D, hands: Detection[], wid
     ctx.stroke();
     ctx.setLineDash([width / 42, width / 70]);
     ctx.beginPath();
-    for (const y of [shoulder.y - shoulderDeadband, shoulder.y + shoulderDeadband]) {
+    for (const y of [shoulder.y - pitchEntryOffset, shoulder.y + pitchEntryOffset]) {
       ctx.moveTo(0, y * height);
       ctx.lineTo(width, y * height);
     }

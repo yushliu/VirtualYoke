@@ -1,5 +1,5 @@
 import { LeftHandTracker } from './hands';
-import { Calibration, shoulderPitch, YokeSignal } from './yoke';
+import { Calibration, pitchEntryOffset, pitchSteps, rollSteps, YokeSignal } from './yoke';
 import { drawHands } from './preview';
 import { guideCopy, guideSteps, motionGuide, type GuideStep } from './motionGuide';
 import { FlightTracking } from './flightTracking';
@@ -11,6 +11,18 @@ interface Hooks {
   sample(valid: boolean, t: number, engaged: boolean): void;
   mark(message: string): void;
   complete(): void;
+}
+
+function setText(el: HTMLElement, value: string) {
+  if (el.textContent !== value) el.textContent = value;
+}
+function signedReading(value: number, unit: string) {
+  const n = Math.round(value);
+  return (n > 0 ? '+' : '') + n + unit;
+}
+function levelLabel(level: number, max: number, negative: string, neutral: string, positive: string) {
+  if (!level) return neutral;
+  return (level < 0 ? negative : positive) + ' ' + Math.abs(level) + '/' + max + ' 档';
 }
 
 export function flightPanel(signal: AbortSignal, hooks: Hooks) {
@@ -25,7 +37,9 @@ export function flightPanel(signal: AbortSignal, hooks: Hooks) {
     message = element('yoke-message'),
     stage = element('yoke-stage'),
     zone = element('yoke-pitch-zone'),
-    turn = element('yoke-turn'),
+    readouts = element('yoke-axes'),
+    angle = element('yoke-angle'), heightReading = element('yoke-height'),
+    turn = element('yoke-turn'), pitchReading = element('yoke-pitch'),
     retry = btn('yoke-capture'),
     enable = btn('yoke-enable'),
     off = btn('yoke-off');
@@ -33,17 +47,21 @@ export function flightPanel(signal: AbortSignal, hooks: Hooks) {
   const progress = Array.from(panel.querySelectorAll('.setup-steps li'));
   const handInput = new YokeSignal();
   const tracking = new FlightTracking();
+  let measured: ReturnType<YokeSignal['update']> = null;
   let selected = false, setup = false, online = false, readyModel = false;
   let step: GuideStep | null = null, prepareUntil = 0, retryAt = 0;
   let tracker = new LeftHandTracker(), cal = new Calibration(), format = '', previousState = '';
   function status(text: string) {
-    if (message.textContent !== text) message.textContent = text;
+    setText(message, text);
   }
   function phase(text: string) {
-    if (stage.textContent !== text) stage.textContent = text;
+    setText(stage, text);
   }
   function clear() {
     tracking.paused();
+    measured = null;
+    readouts.hidden = true;
+    zone.hidden = false;
     zone.textContent = '等待左肩和左手入镜';
     tracker = new LeftHandTracker();
     cal = new Calibration();
@@ -98,10 +116,16 @@ export function flightPanel(signal: AbortSignal, hooks: Hooks) {
       display();
     }
     const out = tracking.poll(now);
-    turn.hidden = out.state !== 'ENGAGED' && out.state !== 'GRACE';
-    if (!turn.hidden) {
-      const direction = out.roll > 0.08 ? '右转' : out.roll < -0.08 ? '左转' : '转向回正';
-      if (turn.textContent !== direction) turn.textContent = direction;
+    readouts.hidden = !tracking.active;
+    zone.hidden = tracking.active;
+    if (tracking.active) {
+      const current = out.gain > 0 ? measured : null;
+      setText(angle, current ? signedReading(current.rollRadians * 180 / Math.PI, '°') : '—');
+      let heightText = current ? '左肩未入镜' : '—';
+      if (current?.verticalTravel != null) heightText = signedReading(current.verticalTravel * 100, '% 画面高');
+      setText(heightReading, heightText);
+      setText(turn, levelLabel(out.rollLevel, rollSteps, '左转', '转向回正', '右转'));
+      setText(pitchReading, levelLabel(out.pitchLevel, pitchSteps, '压头', '俯仰回中', '抬头'));
     }
     if (!tracking.active) {
       previousState = '';
@@ -176,8 +200,9 @@ export function flightPanel(signal: AbortSignal, hooks: Hooks) {
       }
     }
     const raw = handInput.update(cal.profile, obs.pose, s.timestamp);
-    const pitch = raw?.pitch ?? (!cal.profile && obs.pose && obs.pose.shoulderOffset !== null ? shoulderPitch(obs.pose.shoulderOffset) : null);
-    const label = !s.leftShoulder ? '请让左肩入镜 · 俯仰回中' : pitch === null ? '等待有效左手' : pitch > 0 ? '高于左肩 · 抬机头' : pitch < 0 ? '低于左肩 · 压机头' : '左肩附近 · 俯仰中立';
+    measured = raw;
+    const offset = raw?.verticalTravel ?? obs.pose?.shoulderOffset;
+    const label = !s.leftShoulder ? '请让左肩入镜 · 俯仰回中' : offset == null ? '等待有效左手' : offset >= pitchEntryOffset ? '高于左肩 · 抬机头' : offset <= -pitchEntryOffset ? '低于左肩 · 压机头' : '左肩附近 · 俯仰中立';
     if (zone.textContent !== label) zone.textContent = label;
     tracking.sample(raw, s.timestamp);
     hooks.sample(!!raw, now, tracking.active && tracking.poll(now).state === 'ENGAGED');

@@ -127,3 +127,46 @@ it('keeps reading new directions after centering with a missed frame and sparse 
     expect(Math.abs(out.pitch - pose.pitch)).toBeLessThan(0.15);
   }
 });
+
+it('holds all 24 simultaneous roll and pitch targets and independently centers either axis', () => {
+  const tracking = new FlightTracking();
+  let t = 0;
+  tracking.resume(t);
+  const apply = (roll: number, pitch: number) => {
+    for (let i = 0; i < 40; i++) tracking.sample({ roll, pitch }, t += 40);
+    return tracking.poll(t);
+  };
+  for (const r of [-3, -2, -1, 1, 2, 3]) {
+    for (const p of [-2, -1, 1, 2]) {
+      const out = apply(r / 3, p / 2);
+      expect(out).toMatchObject({ rollLevel: r, pitchLevel: p });
+      expect(out.roll).toBeCloseTo(r / 3, 4);
+      expect(out.pitch).toBeCloseTo(p / 2, 4);
+    }
+    expect(apply(r / 3, 0)).toMatchObject({ rollLevel: r, pitchLevel: 0 });
+  }
+  expect(apply(0, -0.5)).toMatchObject({ rollLevel: 0, pitchLevel: -1 });
+  expect(apply(0, 0)).toMatchObject({ rollLevel: 0, pitchLevel: 0 });
+});
+
+it('holds a level through boundary jitter, then accepts deliberate changes on either axis', () => {
+  const tracking = new FlightTracking();
+  let t = 0;
+  tracking.resume(t);
+  const set = (roll: number, pitch: number) => {
+    tracking.sample({ roll, pitch }, t += 45);
+    return tracking.poll(t);
+  };
+  expect(set(0.34, -0.50)).toMatchObject({ rollLevel: 1, pitchLevel: -1 });
+  // The roll deadband maps 0.54 to 0.50. Both inputs wobble around a boundary.
+  for (let i = 0; i < 20; i++) {
+    const n = i % 2 ? 0.02 : -0.02;
+    expect(set(0.54 + n, -0.75 + n)).toMatchObject({ rollLevel: 1, pitchLevel: -1 });
+  }
+  expect(set(0.68, -0.75)).toMatchObject({ rollLevel: 2, pitchLevel: -1 });
+  expect(set(0.68, -0.92)).toMatchObject({ rollLevel: 2, pitchLevel: -2 });
+  expect(set(0.68, 0)).toMatchObject({ rollLevel: 2, pitchLevel: 0 });
+  tracking.sample(null, t += 400);
+  expect(tracking.poll(t)).toMatchObject({ rollLevel: 0, pitchLevel: 0 });
+  expect(set(0.54, -0.75)).toMatchObject({ rollLevel: 1, pitchLevel: -1 });
+});

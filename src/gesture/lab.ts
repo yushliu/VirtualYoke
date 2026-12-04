@@ -141,8 +141,8 @@ function sample(s: Sample) {
   readout.textContent = [
     '帧 ' + s.seq + ' · ' + s.timestamp.toFixed(0) + ' ms · ' + width + ' × ' + height,
     '左手握持分数  ' + fmt(obs.left?.grip),
-    '滚转  原始 ' + fmt(raw?.roll) + '  滤波 ' + fmt(filtered.roll),
-    '俯仰  原始 ' + fmt(raw?.pitch) + '  滤波 ' + fmt(filtered.pitch),
+    '滚转  原始 ' + fmt(raw?.roll) + '  档位 ' + filtered.rollLevel + '  滤波 ' + fmt(filtered.roll),
+    '俯仰  原始 ' + fmt(raw?.pitch) + '  档位 ' + filtered.pitchLevel + '  滤波 ' + fmt(filtered.pitch),
     '掌形一致性 ' + fmt(raw?.quality) + '  ' + (cal.profile ? filtered.state : 'CALIBRATING'),
     obs.reason || (!s.leftShoulder ? '请让左肩入镜' : cal.profile && !raw ? '左手掌朝向偏离中立位' : '左手有效'),
   ].join('\n');
@@ -369,7 +369,7 @@ button('report').onclick = () => {
   ].join('\n');
   output.value = JSON.stringify(
     {
-      protocol: 'GestureFlight Phase 5 v4 (left shoulder-relative pitch)',
+      protocol: 'GestureFlight Phase 5 v5 (simultaneous 6-by-4 levels, shoulder-relative pitch)',
       started,
       environment: {
         browser: navigator.userAgent,

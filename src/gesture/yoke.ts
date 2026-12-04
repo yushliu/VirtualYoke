@@ -57,8 +57,19 @@ function normalizedAxis(value: number, range: number, deadband: number) {
 }
 // Fractions of the full camera frame. Full pitch is reachable before the wrist reaches the edge.
 export const shoulderDeadband = 0.06;
+const fullPitchOffset = 0.20;
+export const rollSteps = 3, pitchSteps = 2;
+// Measured in fractions of a step. Between the two switching thresholds, keep the existing level.
+const levelHysteresis = 0.12;
+export const pitchEntryOffset = shoulderDeadband + (fullPitchOffset - shoulderDeadband) * (0.5 + levelHysteresis) / pitchSteps;
 export function shoulderPitch(offset: number) {
-  return normalizedAxis(offset, 0.20, shoulderDeadband);
+  return normalizedAxis(offset, fullPitchOffset, shoulderDeadband);
+}
+function selectLevel(input: number, previous: number, stepsPerSide: number) {
+  const distance = clamp(input) * stepsPerSide - previous;
+  // A move of half a step plus the margin crosses the first boundary; each further whole step crosses another.
+  const crossed = Math.floor(Math.abs(distance) + 0.5 - levelHysteresis);
+  return previous + Math.sign(distance) * crossed;
 }
 function mappedAxes(profile: Profile, angle: number, shoulderOffset: number | null) {
   const rollRange = Math.abs(angle > 0 ? profile.left : profile.right);
@@ -139,7 +150,7 @@ export class YokeSignal {
     this.vertical = heights.length ? estimate(heights, this.vertical, 0.003, profile.heightNoise ?? 0) : 0;
     this.angle = estimate(this.samples.map(s => s.angle), this.angle, 0.006, profile.rollNoise ?? 0);
     const offset = pose.shoulderOffset === null ? null : this.vertical;
-    return { ...mappedAxes(profile, this.angle, offset), quality: measurement.quality, verticalTravel: offset };
+    return { ...mappedAxes(profile, this.angle, offset), quality: measurement.quality, rollRadians: -this.angle, verticalTravel: offset };
   }
 }
 
@@ -311,6 +322,8 @@ export class Calibration {
 export class YokeFilter {
   private lastSample = -Infinity;
   private lastValid = -Infinity;
+  private rollLevel = 0;
+  private pitchLevel = 0;
   private held: Axes = { roll: 0, pitch: 0 };
 
   poll(now: number) {
@@ -322,6 +335,8 @@ export class YokeFilter {
     return {
       roll: gain ? this.held.roll * gain : 0,
       pitch: gain ? this.held.pitch * gain : 0,
+      rollLevel: gain ? this.rollLevel : 0,
+      pitchLevel: gain ? this.pitchLevel : 0,
       gain,
       state,
       stamp: state === 'ENGAGED' ? this.lastValid : -Infinity,
@@ -333,6 +348,8 @@ export class YokeFilter {
     const previous = this.poll(stamp);
     this.lastSample = stamp;
     if (!input || !Number.isFinite(input.roll) || !Number.isFinite(input.pitch)) return this.poll(stamp);
+    this.rollLevel = selectLevel(normalizedAxis(input.roll, 1, 0.08), previous.rollLevel, rollSteps);
+    this.pitchLevel = selectLevel(input.pitch, previous.pitchLevel, pitchSteps);
     if (Number.isFinite(this.lastValid)) {
       const elapsed = stamp - this.lastValid;
       // Resume from the command actually reaching the simulator. After a full fade,
@@ -343,8 +360,8 @@ export class YokeFilter {
         return applied + Math.max(-4 * dt, Math.min(4 * dt, change));
       };
       this.held = {
-        roll: smooth(normalizedAxis(input.roll, 1, 0.08), previous.roll),
-        pitch: smooth(clamp(input.pitch), previous.pitch),
+        roll: smooth(this.rollLevel / rollSteps, previous.roll),
+        pitch: smooth(this.pitchLevel / pitchSteps, previous.pitch),
       };
     }
     this.lastValid = stamp;

@@ -17,7 +17,7 @@ export class FlightTracking {
     if (stamp > this.startedAt) this.filter.update(raw, stamp);
   }
   poll(now: number) {
-    if (!this.active) return { roll: 0, pitch: 0, gain: 0, state: 'READY', stamp: -Infinity };
+    if (!this.active) return { roll: 0, pitch: 0, rollLevel: 0, pitchLevel: 0, gain: 0, state: 'READY', stamp: -Infinity };
     return this.filter.poll(now);
   }
 }

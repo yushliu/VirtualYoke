@@ -92,6 +92,10 @@ The owner requested the integrated simulator and chose to receive the local buil
 
 操作者选择以左肩作为上下动作的参照。每帧在本机识别左肩和左手，以掌根相对肩点的高度驱动升降舵。白色肩圈和两条虚线跟随身体上下移动。中立带宽在肩高上下各取画面高度的 6%，到 20% 达到满量。左肩失踪时升降舵回中、左手倾角继续控制转向。实机舒适行程和长期表现待真人验证。
 
+## 同时操纵两轴，横向六档、纵向四档 · 2026-12-03
+
+操作者反馈左肩参照的上下动作已大致通过试用，并要求在转向的同时抬头或压头。横向继续测左腕相对校准中立位的倾角，纵向沿用掌根相对左肩的高度。每帧独立选取横向左、右各三档和纵向上、下各两档。24 种双轴组合之外，两轴均可单独回中。档位边界设置双向切换余量，舵面平滑移向选定的目标。驾驶舱同时显示两项连续读数与目标档位。[双轴回归](../tests/ai-flight/production.spec.ts)
+
 ## Release blockers / open questions
 
 - Validate wrist-height travel, neutral stability and simultaneous tilt on the operator’s camera.

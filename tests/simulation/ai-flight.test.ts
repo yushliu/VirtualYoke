@@ -47,6 +47,14 @@ it('T32–T33 routes AI on wheels, through liftoff, airborne turn and touchdown 
   expect(sim.current.state.applied.steering).toBe(0);
   expect(sim.current.readout.rollRad).toBeGreaterThan(0);
   expect(sim.current.state.applied.yaw).toBe(yokeDirection(sim.previous, pitch, roll, 1).yaw);
+  const airborne = sim.current;
+  for (const lateral of [-3, -2, -1, 1, 2, 3]) {
+    for (const vertical of [-2, -1, 1, 2]) {
+      const command = yokeDirection(airborne, vertical / 2, lateral / 3, 1);
+      expect(command).toMatchObject({ roll: lateral / 3, pitch: vertical / 2 });
+      expect(Math.abs(command.steering)).toBe(0);
+    }
+  }
   for (const sign of [-1, 1]) {
     const sample = {
       ...sim.current,
