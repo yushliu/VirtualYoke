@@ -95,10 +95,16 @@ export function flightPanel(signal: AbortSignal, hooks: Hooks) {
       display();
     }
     const out = tracking.poll(now);
-    if (!tracking.active) previousState = '';
-    else if (out.state !== previousState) {
+    if (!tracking.active) {
+      previousState = '';
+      if (cal.profile) {
+        phase('左手设定完成');
+        status('点击开始或继续，也可以按 P。');
+      }
+    } else if (out.state !== previousState) {
       previousState = out.state;
       const names: Record<string, string> = {
+        AWAITING_FIRST_HAND: '飞行已开始。左手入镜即可操纵。',
         ENGAGED: '左手控制中', GRACE: '追踪中断，方向回中',
         WAITING_FOR_HAND: '飞行继续，方向已回中。左手入镜后轻握并摆正手腕，即可接回操纵。',
       };
@@ -154,7 +160,6 @@ export function flightPanel(signal: AbortSignal, hooks: Hooks) {
           setup = false; step = null; retryAt = 0;
           phase('左手设定完成');
           display();
-          enable.focus({ preventScroll: true });
           hooks.complete();
         }
       }
@@ -162,11 +167,6 @@ export function flightPanel(signal: AbortSignal, hooks: Hooks) {
     const raw = handInput.update(cal.profile, obs.pose, s.timestamp);
     tracking.sample(raw, s.timestamp);
     hooks.sample(!!raw, now, tracking.active && tracking.poll(now).state === 'ENGAGED');
-    if (cal.profile && !tracking.active) {
-      if (tracking.ready(now)) status('左手就绪，点击开始或继续。当前高度将作为俯仰中立位。');
-      else if (!raw) status(obs.reason || '请让左手掌朝向镜头，保持轻握。');
-      else status('在任意舒服的位置轻握，手腕摆回设定时的中立倾角，保持约 0.3 秒。');
-    }
     hooks.wake();
   }
   function openSetup() {
@@ -192,6 +192,7 @@ export function flightPanel(signal: AbortSignal, hooks: Hooks) {
     tracking, camera, enforce,
     get selected() { return selected; },
     get settingUp() { return setup; },
+    get calibrated() { return readyModel && !!cal.profile && !setup; },
     get format() {
       const t = (video.srcObject as MediaStream | null)?.getVideoTracks()[0]?.getSettings();
       return t ? { width: t.width, height: t.height, frameRate: t.frameRate, delegate: 'CPU', worker: true } : null;

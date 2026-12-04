@@ -100,6 +100,8 @@ export function mountWorkbench(): () => void {
     complete() {
       notice('左手设定完成。');
       log.mark('左手校准完成');
+      refresh();
+      toggle.focus({ preventScroll: true });
     },
   });
   function switchMode(ai: boolean) {
@@ -408,7 +410,7 @@ export function mountWorkbench(): () => void {
       session.hasReason('context') ||
       session.hasReason('fault') ||
       s.crashed ||
-      (session.paused && yoke.selected && !yoke.tracking.ready(performance.now()));
+      (session.paused && yoke.selected && !yoke.calibrated);
     reset.disabled = false;
     for (const b of [brake, slider, less, more, engine]) b.disabled = session.paused;
     show(
@@ -502,12 +504,13 @@ export function mountWorkbench(): () => void {
         notice('请先松开方向键再继续。');
         return;
       }
-      if (yoke.selected && !yoke.tracking.resume(performance.now())) {
-        notice('请完成设定，在舒服的位置轻握并摆回中立倾角。');
+      if (yoke.selected && !yoke.calibrated) {
+        notice('请先完成左手设定，或切到键盘飞行。');
         return;
       }
       session.resume();
       if (!session.paused) {
+        if (yoke.selected) yoke.tracking.resume(performance.now());
         flightStarted = true;
         notice('');
         if (!yoke.selected && settings.preferredMode !== 'keyboard') {

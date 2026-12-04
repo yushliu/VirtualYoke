@@ -69,10 +69,18 @@ test('T32–T36 production calibration, exclusive controls, independent right-ha
   await expect(panel).not.toHaveAttribute('data-step');
   await expect(page.locator('#guide-motion')).toBeHidden();
   await expect(page.locator('#notice')).toContainText('左手设定完成');
-  await expect(page.locator('#toggle')).toBeDisabled();
+  // The final calibration pose is a right turn. Start must already be available.
+  await expect(page.locator('#toggle')).toBeEnabled();
+  await expect(page.locator('#toggle')).toBeFocused();
+  await expect(page.locator('#tick')).toHaveText('0');
+  await expect(page.locator('#yoke-message')).toContainText('按 P');
+  await page.locator('#toggle').click();
+  await page.clock.runFor(400);
+  await expect(page.locator('#status')).toHaveText('仿真运行中');
+  await expect(page.locator('#elevator')).toHaveText('0%');
+  expect(parseInt(await page.locator('#rudder').innerText())).toBeGreaterThan(15);
   await pose(0, 0);
   await page.clock.runFor(450);
-  await page.locator('#toggle').click();
   await page.locator('#scene').focus();
   await page.keyboard.down('w');
   await page.keyboard.down('q');
@@ -159,7 +167,7 @@ test('T32–T36 production calibration, exclusive controls, independent right-ha
   await expect(page.locator('#status')).toHaveText('已暂停');
   await expect(page.locator('#power')).toHaveText(power!);
 });
-test('starts and resumes at different screen positions using tilt and the current wrist height', async ({ page, context }) => {
+test('starts with no left hand and resumes with a tilted hand at a new height', async ({ page, context }) => {
   await context.grantPermissions(['camera']);
   await page.clock.install();
   await installSyntheticHands(page);
@@ -183,11 +191,18 @@ test('starts and resumes at different screen positions using tilt and the curren
   }
   await expect(page.locator('#scene')).toBeVisible();
   const toggle = page.locator('#toggle'), elevator = page.locator('#elevator');
-  await pose(0.20, 0, 0.13);
+  await page.evaluate(() => Reflect.get(window, 'setLeftVisible')(false));
   await page.clock.runFor(800);
   await expect(toggle).toBeEnabled();
   await expect(page.locator('#tick')).toHaveText('0');
-  await toggle.click();
+  await page.keyboard.press('p');
+  await page.clock.runFor(700);
+  await expect(page.locator('#status')).toHaveText('仿真运行中');
+  expect(Number(await page.locator('#tick').textContent())).toBeGreaterThan(20);
+  await expect(page.locator('#yoke-message')).toContainText('左手入镜');
+  await expect(elevator).toHaveText('0%');
+  await expect(page.locator('#rudder')).toHaveText('0%');
+  await pose(0.20, 0, 0.13);
   await page.clock.runFor(500);
   await expect(elevator).toHaveText('0%');
   await pose(0.27, 0.25, 0.13);
@@ -201,14 +216,12 @@ test('starts and resumes at different screen positions using tilt and the curren
   await expect(page.locator('#status')).toHaveText('已暂停');
   await pose(-0.20, -0.45, -0.10);
   await page.clock.runFor(650);
-  await expect(toggle).toBeDisabled();
-  await pose(-0.20, 0, -0.10);
-  await page.clock.runFor(800);
   await expect(toggle).toBeEnabled();
   await expect(page.locator('#status')).toHaveText('已暂停');
   await toggle.click();
   await page.clock.runFor(500);
   await expect(elevator).toHaveText('0%');
+  expect(parseInt(await page.locator('#rudder').innerText())).toBeGreaterThan(15);
   await pose(-0.28, 0, -0.10);
   await page.clock.runFor(750);
   expect(parseInt(await elevator.innerText())).toBeLessThan(-30);

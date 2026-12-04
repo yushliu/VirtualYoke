@@ -1,4 +1,4 @@
-import { hasNeutralTilt, YokeFilter, type Axes } from './yoke';
+import { YokeFilter, type Axes } from './yoke';
 
 const zero = { roll: 0, pitch: 0 };
 
@@ -8,7 +8,6 @@ export class FlightTracking {
   private lastSample = -Infinity;
   private lastValid = -Infinity;
   private losing = false;
-  private stableSince = Infinity;
   private held: Axes = zero;
   private lastGood: Axes = zero;
   private similarSince = Infinity;
@@ -25,7 +24,6 @@ export class FlightTracking {
   paused() {
     this.active = false;
     this.lastValid = this.lastSample = -Infinity;
-    this.stableSince = Infinity;
     this.losing = false;
     this.held = zero;
     this.lastRaw = null;
@@ -33,37 +31,34 @@ export class FlightTracking {
     this.lastGood = zero;
     this.filter = new YokeFilter();
   }
-  ready(now: number) {
-    return (
-      !!this.lastRaw &&
-      hasNeutralTilt(this.lastRaw) &&
-      this.lastSample - this.stableSince >= 300 &&
-      now - this.lastSample <= 120 &&
-      now >= this.lastSample
-    );
-  }
   resume(now: number) {
-    if (this.active || !this.ready(now)) return false;
-    this.takePitchReference();
-    this.lastGood = this.lastRaw!;
+    if (this.active) return;
     this.active = true;
-    this.held = zero;
-    this.filter.resumeFrom(zero, this.lastSample);
-    this.lastValid = this.lastSample;
-    return true;
+    // Only a frame captured after the pilot starts can establish the new pitch reference.
+    this.lastSample = now;
   }
   private lose() {
     if (this.losing) return;
     this.losing = true;
     this.similarSince = Infinity;
     this.filter = new YokeFilter();
-    this.stableSince = Infinity;
   }
   sample(raw: Axes | null, stamp: number) {
     if (!Number.isFinite(stamp) || stamp <= this.lastSample) return;
     if (raw && (!Number.isFinite(raw.roll) || !Number.isFinite(raw.pitch))) raw = null;
-    if (this.active && (stamp - this.lastValid > 120 || !raw)) this.lose();
-    if (stamp - this.lastSample > 120) this.stableSince = Infinity;
+    if (!this.active) return;
+    if (this.lastValid === -Infinity) {
+      this.lastSample = stamp;
+      this.lastRaw = raw;
+      if (raw) {
+        this.takePitchReference();
+        this.lastGood = this.lastRaw!;
+        this.lastValid = stamp;
+        this.filter.resumeFrom(zero, stamp);
+      }
+      return;
+    }
+    if (stamp - this.lastValid > 120 || !raw) this.lose();
     // Brief occlusion at a known pose can rejoin without moving the yoke back to center.
     const age = stamp - this.lastValid;
     if (stamp - this.lastSample > 120) this.similarSince = Infinity;
@@ -85,9 +80,6 @@ export class FlightTracking {
     } else this.similarSince = Infinity;
     this.lastRaw = raw;
     this.lastSample = stamp;
-    if (!raw || !hasNeutralTilt(raw)) this.stableSince = Infinity;
-    else this.stableSince = Math.min(this.stableSince, stamp);
-    if (!this.active) return;
     const value = this.filter.update(raw, stamp, this.takePitchReference);
     if (!raw || this.filter.state !== 'ENGAGED') return;
     this.held = value;
@@ -97,6 +89,7 @@ export class FlightTracking {
   }
   poll(now: number) {
     if (!this.active) return { ...zero, gain: 0, state: 'READY', stamp: -Infinity };
+    if (this.lastValid === -Infinity) return { ...zero, gain: 0, state: 'AWAITING_FIRST_HAND', stamp: -Infinity };
     const age = now - this.lastValid;
     // Rendering may run just before the next worker reply. Fade on wall time;
     // decide whether acquisition continuity actually broke when that sample arrives.

@@ -76,6 +76,10 @@ The owner requested the integrated simulator and chose to receive the local buil
 
 操作者将出画视为正常动作。飞行中丢失左手时，保留上次方向最多 120 ms，在距最后有效样本 350 ms 时回中，仿真时间和物理按键继续工作。离镜较久后，左手在任意可见位置轻握并保持中立倾角约 300 ms 即自动接回方向。主动暂停仍需手动继续，摄像头断开或识别进程故障仍会暂停并提示处理。[飞行页回归](../tests/ai-flight/production.spec.ts)
 
+## 设定完成即可开始 · 2026-12-03
+
+最后一个设定动作是右转，原先的开始按钮还会等待中立倾角连续保持 0.3 秒。现以本次摄像头和模型就绪、六步设定完成作为手势模式的启动条件。点击开始或按 P 后，仿真立即运行。只使用启动后采到的第一个有效左手姿势建立俯仰中立高度，两个方向从零接入。手动继续也使用同一流程。飞行途中出画后的接管沿用已有规则。[正式飞行页测试](../tests/ai-flight/production.spec.ts)
+
 ## Release blockers / open questions
 
 - Validate wrist-height travel, neutral stability and simultaneous tilt on the operator’s camera.
