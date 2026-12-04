@@ -1,5 +1,7 @@
 # GestureFlight · GF01 飞行模拟器
 
+**[打开飞行模拟器 · Launch GestureFlight](https://yushliu.github.io/VirtualYoke/)**
+
 **Revision:** 1.0 · 2026-12-03  
 **当前版本 0.1.0** 支持左手 Virtual Yoke 与完整键盘飞行。左手版的真人复测待补。Phase 6 接入正式飞行页，Phase 7–8 真人验收仍开放。28 项需求、42 项测试及各自证据见[交付验收记录](docs/verification/2026-12-03-phase-6-8.md)。
 
