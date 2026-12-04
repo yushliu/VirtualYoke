@@ -14,10 +14,11 @@ function center(values: number[]) {
 }
 export interface Pose {
   theta: number;
-  wristHeight: number; // Fraction of frame height, increasing upward.
+  shoulderOffset: number; // Left shoulder y minus left palm-base y, in full-frame units.
   shape: number;
   confidence: number;
 }
+export type ObservedPose = Omit<Pose, 'shoulderOffset'> & { shoulderOffset: number | null };
 export interface Axes {
   roll: number;
   pitch: number;
@@ -28,7 +29,7 @@ const fadeEndMs = 350;
 export const steps = ['neutral', 'up', 'down', 'left', 'right'] as const;
 type Step = (typeof steps)[number];
 export interface Profile {
-  version: 3;
+  version: 4;
   neutral: Pose;
   heightDeadband?: number;
   rollDeadband?: number;
@@ -42,11 +43,10 @@ export interface Profile {
 
 const clamp = (x: number) => Math.min(1, Math.max(-1, x));
 const angleDelta = (a: number, b: number) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
-const heightDelta = (n: Pose, p: Pose) => p.wristHeight - n.wristHeight;
+const heightDelta = (n: Pose, p: Pose) => p.shoulderOffset - n.shoulderOffset;
 
-function relative(n: Pose, p: Pose) {
+function relative(n: Pose, p: ObservedPose) {
   return {
-    vertical: heightDelta(n, p),
     angle: angleDelta(p.theta, n.theta),
     quality: Math.max(0, 1 - Math.abs(Math.log(p.shape / n.shape)) / 0.45),
   };
@@ -56,33 +56,33 @@ function normalizedAxis(value: number, range: number, deadband: number) {
   return clamp((Math.sign(value) * (Math.abs(value) - deadband)) / (range - deadband));
 }
 // Fractions of the full camera frame. Full pitch is reachable before the wrist reaches the edge.
-export const pitchNeutralHalfHeight = 0.20;
-export function pitchFromHeight(wristHeight: number) {
-  return normalizedAxis(wristHeight - 0.5, 0.34, pitchNeutralHalfHeight);
+export const shoulderDeadband = 0.06;
+export function shoulderPitch(offset: number) {
+  return normalizedAxis(offset, 0.20, shoulderDeadband);
 }
-function mappedAxes(profile: Profile, angle: number, wristHeight: number) {
+function mappedAxes(profile: Profile, angle: number, shoulderOffset: number | null) {
   const rollRange = Math.abs(angle > 0 ? profile.left : profile.right);
   return {
     roll: normalizedAxis(-angle, rollRange, profile.rollDeadband ?? 0),
-    pitch: pitchFromHeight(wristHeight),
+    pitch: shoulderOffset === null ? 0 : shoulderPitch(shoulderOffset),
   };
 }
 
-export function axes(profile: Profile, p: Pose) {
+export function axes(profile: Profile, p: ObservedPose) {
   const { angle, quality } = relative(profile.neutral, p);
   if (!(quality > 0)) return null;
-  return { ...mappedAxes(profile, angle, p.wristHeight), quality, verticalTravel: p.wristHeight - 0.5 };
+  return { ...mappedAxes(profile, angle, p.shoulderOffset), quality, verticalTravel: p.shoulderOffset };
 }
 
 // Estimate motion in camera units, before a short calibration range can amplify and clip it.
 export class YokeSignal {
-  private samples: { t: number; vertical: number; angle: number }[] = [];
+  private samples: { t: number; vertical: number | null; angle: number }[] = [];
   private profile: Profile | undefined;
   private last = -Infinity;
   private vertical = 0;
   private angle = 0;
 
-  update(profile: Profile | undefined, pose: Pose | null, t: number) {
+  update(profile: Profile | undefined, pose: ObservedPose | null, t: number) {
     if (!Number.isFinite(t) || t <= this.last) return null;
     const dt = Math.min(120, t - this.last);
     const measurement = profile && pose ? relative(profile.neutral, pose) : null;
@@ -93,10 +93,9 @@ export class YokeSignal {
     this.last = t;
     this.profile = profile;
     if (!profile || !pose || !measurement || !(measurement.quality > 0)) return null;
-    this.samples.push({ t, vertical: pose.wristHeight - 0.5, angle: measurement.angle });
+    this.samples.push({ t, vertical: pose.shoulderOffset, angle: measurement.angle });
     while (this.samples[0]!.t < t - 700) this.samples.shift();
-    const estimate = (key: 'angle' | 'vertical', held: number, floor: number, noiseAtRest: number) => {
-      const values = this.samples.map((s) => s[key]);
+    const estimate = (values: number[], held: number, floor: number, noiseAtRest: number) => {
       const recent = values.slice(-3), fast = center(recent);
       if (values.length < 3) return fast;
       const differences = values.slice(1).map((v, i) => Math.abs(v - values[i]!));
@@ -131,9 +130,16 @@ export class YokeSignal {
       // Ambiguous variation refines the held estimate slowly. Consistent displacement above takes the fast path.
       return held + error * (1 - Math.exp(-dt / (consistent ? 110 : 380)));
     };
-    this.vertical = estimate('vertical', this.vertical, 0.003, profile.heightNoise ?? 0);
-    this.angle = estimate('angle', this.angle, 0.006, profile.rollNoise ?? 0);
-    return { ...mappedAxes(profile, this.angle, this.vertical + 0.5), quality: measurement.quality, verticalTravel: this.vertical };
+    // Only pair measurements from the same frame. Keep roll history if the shoulder leaves view.
+    const heights: number[] = [];
+    for (const sample of this.samples) {
+      if (sample.vertical === null) heights.length = 0;
+      else heights.push(sample.vertical);
+    }
+    this.vertical = heights.length ? estimate(heights, this.vertical, 0.003, profile.heightNoise ?? 0) : 0;
+    this.angle = estimate(this.samples.map(s => s.angle), this.angle, 0.006, profile.rollNoise ?? 0);
+    const offset = pose.shoulderOffset === null ? null : this.vertical;
+    return { ...mappedAxes(profile, this.angle, offset), quality: measurement.quality, verticalTravel: offset };
   }
 }
 
@@ -180,7 +186,7 @@ export class Calibration {
     this.index++;
     if (!this.step)
       this.profile = {
-        version: 3,
+        version: 4,
         neutral: this.neutral!,
         heightDeadband: this.heightDeadband,
         rollDeadband: this.rollDeadband,
@@ -194,7 +200,7 @@ export class Calibration {
     this.finish(reason);
   }
 
-  add(p: Pose | null, t: number, missingHint = '请让左手入镜并轻轻握住') {
+  add(observed: ObservedPose | null, t: number, missingHint = '请让左手入镜并轻轻握住') {
     const step = this.step;
     if (!this.collecting || !step || !Number.isFinite(t) || t <= this.last) return;
     this.last = t;
@@ -204,11 +210,12 @@ export class Calibration {
       this.value = 0;
       this.detail = '';
     }
-    if (!p) {
-      this.detail = missingHint;
-      this.message = missingHint;
+    if (!observed || observed.shoulderOffset === null) {
+      this.detail = observed ? '请让左肩和左手掌根同时入镜' : missingHint;
+      this.message = this.detail;
       return;
     }
+    const p: Pose = { ...observed, shoulderOffset: observed.shoulderOffset };
     this.lastValid = t;
     this.samples.push({ pose: p, t });
     const isNeutral = step === 'neutral';
@@ -246,8 +253,8 @@ export class Calibration {
     for (const k of Object.keys(p) as (keyof Pose)[]) aggregate[k] = center(column(k));
     const half = Math.floor(this.samples.length / 2);
     let noisy = false, drifting = false;
-    for (const key of ['wristHeight', 'theta'] as const) {
-      if (key === 'wristHeight' && !isNeutral && !verticalStep) continue;
+    for (const key of ['shoulderOffset', 'theta'] as const) {
+      if (key === 'shoulderOffset' && !isNeutral && !verticalStep) continue;
       const values = column(key);
       const width = (quantile(values, 0.85) - quantile(values, 0.15));
       const shift = Math.abs(center(values.slice(0, half)) - center(values.slice(half)));
@@ -274,7 +281,8 @@ export class Calibration {
       }
     } else {
       const n = this.neutral!;
-      const { vertical: offset, angle, quality } = relative(n, aggregate);
+      const { angle, quality } = relative(n, aggregate);
+      const offset = heightDelta(n, aggregate);
       this.value = verticalStep ? offset : angle;
       if (!quality) reason = '请让左手掌保持与中立时相近的朝向';
       else if (verticalStep) {

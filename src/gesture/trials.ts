@@ -12,12 +12,12 @@ export const labels = [
 ] as const;
 export type Label = (typeof labels)[number];
 export const instructions: Record<Label, string> = {
-  neutral: '左手自然轻握，手腕保持在两条横线之间',
+  neutral: '左手自然轻握，手腕与左肩白点同高',
   left: '只向左转动',
   right: '只向右转动',
-  up: '只把左手腕抬到上方横线以上',
-  down: '只把左手腕放到下方横线以下',
-  combined: '向右转动，同时把左手腕抬到上方横线以上',
+  up: '只把左手掌根抬到左肩上方虚线以上',
+  down: '只把左手掌根放到左肩下方虚线以下',
+  combined: '向右转动，同时把左手掌根抬到左肩上方虚线以上',
   release: '左手入镜，张开手指',
   regrip: '左手重新轻握，继续操纵',
 };

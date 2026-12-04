@@ -20,12 +20,13 @@ Phase 0 的本机全新安装展开 142 个直接及传递包。核对包内 man
 - Phase 5 开发页和 Phase 6 正式飞行页共用下列 SDK 与模型。键盘运行时无需加载识别资源。
 - 场景使用原创代码、系统字体与程序化网格。项目本身的公开分发许可待所有者决定。
 
-## Phase 5 手部识别依赖
+## 手部与左肩识别依赖
 
 | 项目 | 本地来源、版本和完整性 | 使用范围与条款 |
 | --- | --- | --- |
 | Google MediaPipe Tasks Vision JS 与 WASM | `@mediapipe/tasks-vision@0.10.32`，锁文件含官方 npm 包的 SHA-512。SIMD WASM SHA-256 为 `cb3ec20026a9aecc2a81a93c25630ceb5389297ddb7a5f0bd61dd09cde606b9b`，非 SIMD 为 `924274fcd5ac8985f6570a8573e7971b7bd2d580ba1b8f3beb0ba8f95db6347c`。 | 原包未改动，包内 manifest 标记 Apache-2.0。开发服务和本机 AI 构建按需提供 JS、加载器和对应的 WASM。[固定版归档](https://registry.npmjs.org/@mediapipe/tasks-vision/-/tasks-vision-0.10.32.tgz) · [上游许可](https://github.com/google-ai-edge/mediapipe/blob/master/LICENSE) |
 | Google Hand Landmarker Full，FP16 v1 | `hand_landmarker.task`，7,819,105 字节。SHA-256 为 `fbc2a30080c3c557093b5ddfc334698132eb341044ccee322ccf8bcf3607cde1`。包含手掌检测和 21 点手部回归两个模型。 | Google 的任务文档链接的模型卡将此摘要对应的权重列为 Apache-2.0。下载到工程缓存后可生成含权重的本机 AI 构建。Git 源码不包含权重。[固定版下载](https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task) · [Google 任务文档](https://ai.google.dev/edge/mediapipe/solutions/vision/hand_landmarker) · [模型卡、摘要及许可](https://huggingface.co/litert-community/MediaPipe-HandLandmarker-Full) |
+| Google Pose Landmarker Lite，FP16 v1 | `pose_landmarker_lite.task`，5,777,746 字节，SHA-256 `59929e1d1ee95287735ddd833b19cf4ac46d29bc7afddbbf6753c459690d574a`。 | 本机读取左肩位置，模型卡列为 Apache-2.0。[固定版下载](https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task) · [Google 模型卡](https://huggingface.co/litert-community/MediaPipe-PoseLandmarker-Lite) |
 
 `npm run prepare:gesture` 将权重放在工程的 `.npm-cache/`，缓存命中时可断网校验。开发服务在发送模型前再次检查 SHA-256。该准备命令独立于安装和键盘运行。将来如随产品分发第三方文件，须随附适用的许可证和版权声明，保留上游 NOTICE（如有）并标明所作修改。[Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0)
 

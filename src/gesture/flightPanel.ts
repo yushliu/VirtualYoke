@@ -1,5 +1,5 @@
 import { LeftHandTracker } from './hands';
-import { Calibration, pitchFromHeight, YokeSignal } from './yoke';
+import { Calibration, shoulderPitch, YokeSignal } from './yoke';
 import { drawHands } from './preview';
 import { guideCopy, guideSteps, motionGuide, type GuideStep } from './motionGuide';
 import { FlightTracking } from './flightTracking';
@@ -44,7 +44,7 @@ export function flightPanel(signal: AbortSignal, hooks: Hooks) {
   }
   function clear() {
     tracking.paused();
-    zone.textContent = '等待左手腕入镜';
+    zone.textContent = '等待左肩和左手入镜';
     tracker = new LeftHandTracker();
     cal = new Calibration();
     prepareUntil = retryAt = 0;
@@ -160,8 +160,8 @@ export function flightPanel(signal: AbortSignal, hooks: Hooks) {
       cal.begin();
       phase('正在采集');
     }
-    const obs = tracker.observe(s.hands, width, height, s.timestamp);
-    drawHands(ctx, s.hands, width, height);
+    const obs = tracker.observe(s.hands, width, height, s.timestamp, s.leftShoulder);
+    drawHands(ctx, s.hands, width, height, s.leftShoulder);
     if (cal.collecting) {
       cal.add(obs.pose, s.timestamp, obs.reason);
       status(cal.message);
@@ -176,8 +176,8 @@ export function flightPanel(signal: AbortSignal, hooks: Hooks) {
       }
     }
     const raw = handInput.update(cal.profile, obs.pose, s.timestamp);
-    const pitch = raw?.pitch ?? (!cal.profile && obs.pose ? pitchFromHeight(obs.pose.wristHeight) : null);
-    const label = pitch === null ? '等待有效左手' : pitch > 0 ? '上区 · 抬机头' : pitch < 0 ? '下区 · 压机头' : '中区 · 俯仰中立';
+    const pitch = raw?.pitch ?? (!cal.profile && obs.pose && obs.pose.shoulderOffset !== null ? shoulderPitch(obs.pose.shoulderOffset) : null);
+    const label = !s.leftShoulder ? '请让左肩入镜 · 俯仰回中' : pitch === null ? '等待有效左手' : pitch > 0 ? '高于左肩 · 抬机头' : pitch < 0 ? '低于左肩 · 压机头' : '左肩附近 · 俯仰中立';
     if (zone.textContent !== label) zone.textContent = label;
     tracking.sample(raw, s.timestamp);
     hooks.sample(!!raw, now, tracking.active && tracking.poll(now).state === 'ENGAGED');

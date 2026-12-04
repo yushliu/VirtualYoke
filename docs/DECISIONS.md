@@ -23,7 +23,7 @@ Revision 1.0. Confirmed product decisions reflect the discussion; engineering de
 | E02 | Fictional GF01, runway 09/27, 1,200×35 m, field elevation 50 m, one original Cessna-like high-wing trainer | Tune runway/aircraft together after simulated takeoff/landing tests |
 | E03 | Actual 256 km world with seed regeneration, bounded LOD, Low/Medium/High | Profile chunk budgets and draw distance; do not reduce world size without approval |
 | E04 | Reference keys W/S, A/D, Q/E, R/F, B, G, M, P, 1/2; V AI switch, Esc pause | Reference README explicitly states W down/S up; use this despite less-specific/contrary build-plan wording. Check browser focus and accessibility |
-| E05 | AI model via MediaPipe Hand Landmarker, up to 2 detections, physical left drives axes, CPU/GPU worker feasibility, fixed vertical frame zones for pitch | Highest-risk feasibility gate; no absolute metric depth claim. Ask user before any alternate gesture mapping |
+| E05 | MediaPipe Hand Landmarker tracks up to two hands. The physical left hand supplies tilt and its palm-base height relative to the Pose Landmarker’s left shoulder supplies pitch | Highest-risk feasibility gate; no absolute metric depth claim. Ask user before any alternate gesture mapping |
 | E06 | 120 ms hold, neutral by 350 ms, simulation continues throughout left-hand loss, automatic regrip at current left-hand tilt | Human tests; tune with evidence and approval if behavioral boundary changes |
 | E07 | Default AI *preference* only; actual mode waits for permission/neutral/calibration; respect saved OFF | Browser camera privacy; no auto-engage or silent fallback in air |
 | E08 | Live compact/expanded map, pan/zoom/follow; manual pause only | Test full-screen map input focus and tracking loss; not real geographic map |
@@ -87,6 +87,10 @@ The owner requested the integrated simulator and chose to receive the local buil
 ## 回正后连续换向 · 2026-12-03
 
 右转后在回正时漏掉一个观测，随后即使持续收到左手姿势，旧版也可能停在等待接回状态。飞行控制改为逐个接收有效左手姿势，使用当前已输出的舵量平滑过渡到新方向。左手回正、反向和跨俯仰区都沿用同一套计算。缺少有效观测时方向保持最多 120 ms，至 350 ms 回中。再次收到有效观测即可接续操纵。镜头旁显示左转、转向回正或右转。[连续动作回归](../tests/ai-flight/production.spec.ts)
+
+## 左肩相对高度控制俯仰 · 2026-12-03
+
+操作者选择以左肩作为上下动作的参照。每帧在本机识别左肩和左手，以掌根相对肩点的高度驱动升降舵。白色肩圈和两条虚线跟随身体上下移动。中立带宽在肩高上下各取画面高度的 6%，到 20% 达到满量。左肩失踪时升降舵回中、左手倾角继续控制转向。实机舒适行程和长期表现待真人验证。
 
 ## Release blockers / open questions
 

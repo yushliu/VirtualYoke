@@ -5,7 +5,10 @@ export async function installSyntheticHands(page: Page, keepRealInference = fals
       angleCenter = 0,
       heightJitter = 0, angleJitter = 0, frame = 0,
       single = true, leftVisible = true, rightOffset = 0, rightAngle = 0;
+    let shoulderY: number | null = 0.5;
+    const shoulder = () => shoulderY === null ? null : { x: 0.69, y: shoulderY };
     Object.assign(window, {
+      setShoulderY: (y: number | null) => { shoulderY = y; },
       setFrameInterval: (ms: number) => { frameIntervalMs = ms; },
       setLeftVisible: (visible: boolean) => { leftVisible = visible; },
       setRightPose: (offset: number, angle: number) => { rightOffset = offset; rightAngle = angle; },
@@ -56,6 +59,7 @@ export async function installSyntheticHands(page: Page, keepRealInference = fals
           this.addEventListener('message', ({ data }) => {
             if (data.kind === 'result') {
               data.hands = fixtureHands();
+              data.leftShoulder = shoulder();
               timing.push({ seq: data.seq, acquired: data.timestamp, returned: performance.now() });
               if (timing.length > 20) timing.shift();
             }
@@ -77,6 +81,7 @@ export async function installSyntheticHands(page: Page, keepRealInference = fals
                 seq: d.seq,
                 timestamp: d.timestamp,
                 hands: fixtureHands(),
+                leftShoulder: shoulder(),
               };
         this.onmessage?.({ data: reply });
       }

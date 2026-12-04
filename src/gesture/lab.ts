@@ -1,6 +1,6 @@
 import { drawHands } from './preview';
 import { Camera, type Sample } from '../vision/camera';
-import { LeftHandTracker, type Detection } from './hands';
+import { LeftHandTracker, type Detection, type Shoulder } from './hands';
 import { Calibration, YokeFilter, YokeSignal, axes, median } from './yoke';
 import { instructions, labels, measureTrial, summarize, type Reading, type Trial } from './trials';
 
@@ -97,18 +97,18 @@ function status(s: string, active: boolean) {
   }
   buttons();
 }
-function draw(hands: Detection[]) {
+function draw(hands: Detection[], shoulder: Shoulder | null) {
   if (canvas.width !== width || canvas.height !== height) {
     canvas.width = width;
     canvas.height = height;
     (document.querySelector('.preview') as HTMLElement).style.aspectRatio = width + '/' + height;
   }
-  drawHands(ctx, hands, width, height);
+  drawHands(ctx, hands, width, height, shoulder);
 }
 function nextPrompt() {
   prompt.textContent = cal.step
     ? instructions[cal.step] + '；点击采集后有 2 秒准备。'
-    : '校准完成。左手腕放在两条线之间，轻握并摆正手腕后开始测量。';
+    : '校准完成。左手掌根放在左肩附近，轻握并摆正手腕后开始测量。';
 }
 function sample(s: Sample) {
   if (cal.profile && (width !== video.videoWidth || height !== video.videoHeight)) {
@@ -119,8 +119,8 @@ function sample(s: Sample) {
   width = video.videoWidth;
   height = video.videoHeight;
   frameRate = (video.srcObject as MediaStream)?.getVideoTracks()[0]?.getSettings().frameRate;
-  const obs = tracker.observe(s.hands, width, height, s.timestamp);
-  draw(s.hands);
+  const obs = tracker.observe(s.hands, width, height, s.timestamp, s.leftShoulder);
+  draw(s.hands, s.leftShoulder);
   if (cal.collecting) {
     cal.add(obs.pose, s.timestamp, obs.reason);
     progress.textContent = cal.message;
@@ -144,7 +144,7 @@ function sample(s: Sample) {
     '滚转  原始 ' + fmt(raw?.roll) + '  滤波 ' + fmt(filtered.roll),
     '俯仰  原始 ' + fmt(raw?.pitch) + '  滤波 ' + fmt(filtered.pitch),
     '掌形一致性 ' + fmt(raw?.quality) + '  ' + (cal.profile ? filtered.state : 'CALIBRATING'),
-    obs.reason || (cal.profile && !raw ? '左手掌朝向偏离中立位' : '左手有效'),
+    obs.reason || (!s.leftShoulder ? '请让左肩入镜' : cal.profile && !raw ? '左手掌朝向偏离中立位' : '左手有效'),
   ].join('\n');
   if (trialStart) {
     const elapsed = s.timestamp - trialStart;
@@ -154,7 +154,7 @@ function sample(s: Sample) {
         recovery = elapsed - prepareMs;
     }
     const halfMs = isVertical(index) ? settleMs : 0;
-    if (raw && isVertical(index)) {
+    if (raw && raw.verticalTravel !== null && isVertical(index)) {
       const phase = elapsed < prepareMs ? 0 : elapsed < prepareMs + halfMs ? 1 : 2;
       const inWindow =
         phase === 0
@@ -170,7 +170,7 @@ function sample(s: Sample) {
         visible: !!obs.left,
         grip: !!obs.pose,
         engaged: filtered.state === 'ENGAGED',
-        axes: raw ? filtered : null,
+        axes: raw && raw.verticalTravel !== null ? filtered : null,
       });
   }
 }
@@ -236,7 +236,7 @@ function tick() {
       const text = prep
         ? label === 'regrip'
           ? '张开左手，准备重新握持'
-          : '在两条横线之间轻握并摆正手腕，准备动作'
+          : '在左肩附近轻握并摆正手腕，准备动作'
         : elapsed < prepareMs + halfMs
           ? instructions[label] + '至一半行程，保持'
           : instructions[label];
@@ -369,7 +369,7 @@ button('report').onclick = () => {
   ].join('\n');
   output.value = JSON.stringify(
     {
-      protocol: 'GestureFlight Phase 5 v3 (fixed frame pitch zones)',
+      protocol: 'GestureFlight Phase 5 v4 (left shoulder-relative pitch)',
       started,
       environment: {
         browser: navigator.userAgent,

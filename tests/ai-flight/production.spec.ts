@@ -97,7 +97,7 @@ test('T32–T36 production calibration, exclusive controls, independent right-ha
   await expect(page.locator('#elevator')).toHaveText(/9[0-9]%|100%/);
   await expect(page.locator('#rudder')).toHaveText(/4[0-5]%/);
   await expect(page.locator('#aileron')).toHaveText('0%');
-  await pose(0.27, -0.26);
+  await pose(0.13, -0.26);
   await page.clock.runFor(800);
   const halfPitch = await page.locator('#elevator').innerText();
   const halfTurn = await page.locator('#rudder').innerText();
@@ -108,7 +108,7 @@ test('T32–T36 production calibration, exclusive controls, independent right-ha
   await page.evaluate(() => Reflect.get(window, 'setLeftSize')(1.3));
   await page.clock.runFor(500);
   await expect(page.locator('#elevator')).toHaveText(halfPitch);
-  await pose(0.27, -0.26, false);
+  await pose(0.13, -0.26, false);
   await page.evaluate(() => Reflect.get(window, 'setRightPose')(-0.25, 0.65));
   await page.keyboard.down('b');
   await page.clock.runFor(600);
@@ -144,7 +144,7 @@ test('T32–T36 production calibration, exclusive controls, independent right-ha
     await page.clock.runFor(100);
     await expect(page.locator('#brake')).toHaveAttribute('aria-pressed', 'true');
     await page.keyboard.up('b');
-    await pose(-0.08, 0);
+    await pose(-0.03, 0);
     await page.clock.runFor(800);
     await expect(page.locator('#yoke-message')).toHaveText('左手控制中');
     await expect(page.locator('#elevator')).toHaveText('0%');
@@ -202,36 +202,50 @@ test('starts with no left hand and resumes with a tilted hand at a new height', 
   await expect(page.locator('#yoke-message')).toContainText('左手入镜');
   await expect(elevator).toHaveText('0%');
   await expect(page.locator('#rudder')).toHaveText('0%');
-  await pose(0.27, 0, 0.13);
+  await pose(0.13, 0, 0.13);
   await page.clock.runFor(500);
-  await expect(page.locator('#yoke-pitch-zone')).toHaveText('上区 · 抬机头');
+  await expect(page.locator('#yoke-pitch-zone')).toHaveText('高于左肩 · 抬机头');
+  expect(parseInt(await elevator.innerText())).toBeCloseTo(50, -1);
+  // Translate shoulder and palm together; then lower only the palm to shoulder level.
+  await page.evaluate(() => Reflect.get(window, 'setShoulderY')(0.35));
+  await pose(0.28, 0, 0.13);
+  await page.clock.runFor(800);
   expect(parseInt(await elevator.innerText())).toBeCloseTo(50, -1);
   await pose(0.15, 0, 0.13);
   await page.clock.runFor(800);
-  await expect(page.locator('#yoke-pitch-zone')).toHaveText('中区 · 俯仰中立');
+  await expect(page.locator('#yoke-pitch-zone')).toHaveText('左肩附近 · 俯仰中立');
   await expect(elevator).toHaveText('0%');
-  await pose(0.27, 0.25, 0.13);
+  await page.evaluate(() => Reflect.get(window, 'setShoulderY')(0.50));
+  await pose(0.13, 0.25, 0.13);
   await page.clock.runFor(750);
   expect(parseInt((await elevator.innerText()))).toBeGreaterThan(30);
   expect(parseInt(await page.locator('#rudder').innerText())).toBeLessThan(-5);
+  await page.evaluate(() => Reflect.get(window, 'setShoulderY')(null));
+  await page.clock.runFor(900);
+  await expect(elevator).toHaveText('0%');
+  await expect(page.locator('#status')).toHaveText('仿真运行中');
+  expect(parseInt(await page.locator('#rudder').innerText())).toBeLessThan(-5);
+  await page.evaluate(() => Reflect.get(window, 'setShoulderY')(0.50));
+  await page.clock.runFor(750);
+  expect(parseInt(await elevator.innerText())).toBeGreaterThan(30);
   await page.evaluate(() => Reflect.get(window, 'setLeftVisible')(false));
   await page.clock.runFor(650);
   await expect(page.locator('#status')).toHaveText('仿真运行中');
   await toggle.click();
   await expect(page.locator('#status')).toHaveText('已暂停');
-  await pose(-0.27, -0.45, -0.10);
+  await pose(-0.13, -0.45, -0.10);
   await page.clock.runFor(650);
   await expect(toggle).toBeEnabled();
   await expect(page.locator('#status')).toHaveText('已暂停');
   await toggle.click();
   await page.clock.runFor(500);
-  await expect(page.locator('#yoke-pitch-zone')).toHaveText('下区 · 压机头');
+  await expect(page.locator('#yoke-pitch-zone')).toHaveText('低于左肩 · 压机头');
   expect(parseInt(await elevator.innerText())).toBeCloseTo(-50, -1);
   expect(parseInt(await page.locator('#rudder').innerText())).toBeGreaterThan(15);
   await pose(-0.28, 0, -0.10);
   await page.clock.runFor(750);
   expect(parseInt(await elevator.innerText())).toBeLessThan(-30);
-  await pose(-0.12, 0, -0.10);
+  await pose(-0.03, 0, -0.10);
   await page.clock.runFor(750);
   await expect(elevator).toHaveText('0%');
 });
@@ -262,8 +276,13 @@ test('setup draws each visible hand while only the left hand can identify or com
   const panel = page.locator('#yoke-panel');
   await expect(panel).toHaveAttribute('data-step', 'identify');
   expect(await handsInPreview()).toEqual({ left: false, right: true });
+  await page.evaluate(() => Reflect.get(window, 'setShoulderY')(null));
   await pose(0, false);
   await page.clock.runFor(2800);
+  await expect(panel).toHaveAttribute('data-step', 'neutral');
+  await expect(page.locator('#yoke-message')).toContainText('左肩');
+  await page.evaluate(() => Reflect.get(window, 'setShoulderY')(0.5));
+  await page.clock.runFor(2200);
   await expect(panel).toHaveAttribute('data-step', 'up');
   expect(await handsInPreview()).toEqual({ left: true, right: true });
   await page.evaluate(() => {
@@ -350,10 +369,10 @@ test('noisy webcam holds calibrate and the applied elevator stays steady until t
   await page.clock.runFor(800);
   await expect(page.locator('#elevator')).toHaveText('0%');
   await expect(page.locator('#rudder')).toHaveText('0%');
-  await pose(0.20, 0);
+  await pose(0.06, 0);
   await page.clock.runFor(1800);
   await expect(page.locator('#elevator')).toHaveText('0%');
-  await pose(0.245, 0);
+  await pose(0.13, 0);
   await page.clock.runFor(1800);
   await expect(page.locator('#status')).toHaveText('仿真运行中');
   expect(parseInt((await page.locator('#elevator').textContent())!)).toBeGreaterThan(20);
@@ -492,7 +511,9 @@ test('T01/T28/T38/T39 local subpath real model with virtual camera, repeated rel
     await track.dispose();
     await expect(page.locator('video')).toHaveJSProperty('srcObject', null);
   }
-  expect([...paths].some((p) => p.endsWith('.task'))).toBe(true);
+  for (const model of ['hand_landmarker.task', 'pose_landmarker_lite.task']) {
+    expect([...paths].some(p => p.endsWith('/' + model))).toBe(true);
+  }
   expect([...paths].some((p) => p.endsWith('.wasm'))).toBe(true);
   expect([...paths].every((p) => p.startsWith('/gestureflight/'))).toBe(true);
   expect(forbidden).toEqual([]);

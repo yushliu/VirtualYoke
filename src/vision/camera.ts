@@ -1,9 +1,10 @@
-import type { Detection } from '../gesture/hands';
+import type { Detection, Shoulder } from '../gesture/hands';
 
 export interface Sample {
   timestamp: number;
   seq: number;
   hands: Detection[];
+  leftShoulder: Shoulder | null;
 }
 type Reply =
   | (Sample & { kind: 'result'; epoch: number })
@@ -94,7 +95,7 @@ export class Camera {
       this.video.srcObject = stream;
       await this.video.play();
       if (epoch !== this.epoch) return;
-      this.status('正在加载本地手部模型…', true);
+      this.status('正在加载本地手部和左肩识别模型…', true);
       const worker = new Worker(new URL('worker.js', this.assets));
       this.worker = worker;
       const fault = (message: string) => {

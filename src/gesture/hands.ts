@@ -1,10 +1,11 @@
-import { median, type Pose } from './yoke';
+import { median, type ObservedPose } from './yoke';
 
 export interface Point {
   x: number;
   y: number;
   z: number;
 }
+export interface Shoulder { x: number; y: number }
 export interface Detection {
   label: string;
   score: number;
@@ -15,7 +16,6 @@ interface Palm {
   theta: number;
   x: number;
   y: number;
-  wristHeight: number;
   shape: number;
   grip: number;
   score: number;
@@ -66,7 +66,6 @@ function palm(hand: Detection, width: number, height: number): Palm | null {
     theta: Math.atan2(-dx, dy),
     x: median(palmIds.map((i) => pt[i]!.x)),
     y: median(palmIds.map((i) => pt[i]!.y)),
-    wristHeight: 1 - hand.points[0]!.y,
     shape: d(5, 17) / d(0, 9),
     grip: median(bends),
     score: hand.score,
@@ -105,11 +104,11 @@ export class LeftHandTracker {
     return true;
   }
 
-  observe(hands: Detection[], width: number, height: number, t: number) {
+  observe(hands: Detection[], width: number, height: number, t: number, shoulder: Shoulder | null = null) {
     const candidates = this.identified ? leftDetections(hands) : [];
     const detection = candidates.length === 1 ? candidates[0]! : null;
     const left = detection ? palm(detection, width, height) : null;
-    let pose: Pose | null = null, reason = '';
+    let pose: ObservedPose | null = null, reason = '';
     if (!this.identified) reason = '请举起左手';
     else if (candidates.length > 1) reason = '左手身份有歧义';
     else if (!left) reason = '请让左手的手腕和指根都在画面里';
@@ -121,7 +120,13 @@ export class LeftHandTracker {
     else {
       this.previous = { left, t };
       if (left.grip < 0.25) reason = '请轻轻弯曲左手手指';
-      else pose = { theta: left.theta, wristHeight: left.wristHeight, shape: left.shape, confidence: Math.min(left.score, left.grip) };
+      else {
+        const wrist = detection!.points[0]!;
+        pose = {
+          theta: left.theta, shoulderOffset: shoulder ? shoulder.y - wrist.y : null,
+          shape: left.shape, confidence: Math.min(left.score, left.grip),
+        };
+      }
     }
     return { left, pose, reason, detection };
   }

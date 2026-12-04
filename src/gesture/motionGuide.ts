@@ -4,10 +4,10 @@ export const guideSteps = ['identify', ...steps] as const;
 export type GuideStep = (typeof guideSteps)[number];
 
 export const guideCopy: Record<GuideStep, [string, string]> = {
-  identify: ['举起左手', '面对镜头，举起自己的左手。右手也可以入镜，或留在键盘上。'],
-  neutral: ['左手自然轻握', '把左手腕放在预览的两条横线之间，手腕自然，指根朝上。轻轻弯曲手指，停约 1 秒。'],
-  up: ['抬高左手', '抬高左手腕并稍停。飞行时，越过上方横线会抬机头。'],
-  down: ['放低左手', '放低左手腕并稍停。飞行时，越过下方横线会压机头。'],
+  identify: ['举起左手', '让左肩入镜，举起自己的左手。右手也可以入镜，或留在键盘上。'],
+  neutral: ['左手自然轻握', '把左手掌根举到与左肩白点同高，手腕自然，指根朝上。轻轻弯曲手指，停约 1 秒。'],
+  up: ['抬高左手', '让左手掌根高过左肩的上方虚线，保持就会持续抬机头。'],
+  down: ['放低左手', '让左手掌根低过左肩的下方虚线，保持就会持续压机头。'],
   left: ['左手向左倾', '在舒服的位置轻轻转动左手，让指根向自己的左边倾斜。'],
   right: ['左手向右倾', '在舒服的位置转动左手，让指根向自己的右边倾斜。'],
 };
@@ -72,7 +72,7 @@ export function motionGuide(canvas: HTMLCanvasElement, signal: AbortSignal) {
     }
     const a = (step === 'left' ? -1 : step === 'right' ? 1 : 0) * p * 0.45;
     const lift = step === 'up' ? -48 * p : step === 'down' ? 41 * p : 0;
-    const y = 159 + lift + (step === 'neutral' ? 14 * (1 - p) : 0);
+    const y = 140 + lift + (step === 'neutral' ? 14 * (1 - p) : 0);
     ctx.save(); ctx.translate(200, y); ctx.rotate(a);
     path('M-54 -5 L-53 11 Q-51 20 -41 20 L-17 20 Q0 28 17 20 L41 20 Q51 20 53 11 L54 -5', '', outline, 6);
     ctx.restore();
@@ -81,6 +81,9 @@ export function motionGuide(canvas: HTMLCanvasElement, signal: AbortSignal) {
       arm(200 + side * 54, 143, 200 + side * 74, 196 + lift * 0.55 + side * 10 * Math.sin(a), x, wristY + 3, side === -1);
       grip(x, wristY + 3, -side, a, side === -1 ? mint : gold);
     }
+    ctx.save(); ctx.setLineDash([5, 5]);
+    for (const boundary of [129, 157]) line(100, boundary, 168, boundary, '#e6f1ed', 1);
+    ctx.restore(); oval(151, 143, 3, 3, '#fff');
     if (step === 'up' || step === 'down') arrow(96, 151, 96, step === 'up' ? 108 : 192);
     if (step === 'left' || step === 'right') arrow(200, y - 43, 200 + (step === 'left' ? -32 : 32), y - 43);
   }

@@ -4,14 +4,14 @@ import { Calibration, YokeFilter, axes, type Pose } from '../../src/gesture/yoke
 
 const neutral: Pose = {
   theta: 0,
-  wristHeight: 0.5,
+  shoulderOffset: 0,
   shape: 1,
   confidence: 0.9,
 };
 const pose = (offset = 0, theta = 0): Pose => ({
   ...neutral,
   theta,
-  wristHeight: neutral.wristHeight + offset,
+  shoulderOffset: offset,
 });
 function hold(c: Calibration, p: Pose, start = 0) {
   c.begin();
@@ -59,6 +59,13 @@ describe('T29 physical hand identity', () => {
     const movingRight = { ...right, points: right.points.map(p => ({ ...p, y: p.y - 0.21 })), world: right.points };
     expect(pair.observe([movingRight, left], 640, 480, 70).pose).toEqual(initial);
     expect(pair.observe([movingRight], 640, 480, 80).pose).toBeNull();
+    const atShoulder = pair.observe([left], 640, 480, 100, { x: 0.72, y: 0.64 }).pose!;
+    const translated = { ...left, points: left.points.map(p => ({ ...p, y: p.y - 0.12 })) };
+    const shifted = pair.observe([translated], 640, 480, 140, { x: 0.72, y: 0.52 }).pose!;
+    expect(atShoulder.shoulderOffset).toBeCloseTo(0);
+    expect(shifted.shoulderOffset).toBeCloseTo(0);
+    expect(pair.observe([translated], 640, 480, 180, { x: 0.72, y: 0.64 }).pose!.shoulderOffset).toBeCloseTo(0.12);
+    expect(pair.observe([translated], 640, 480, 220, null).pose!.shoulderOffset).toBeNull();
     expect(read(0.58).pose).not.toBeNull();
     expect(read(0).pose).toBeNull();
   });
@@ -108,13 +115,12 @@ describe('T29 physical hand identity', () => {
 });
 
 describe('T30 calibration and axis isolation', () => {
-  it('uses a fixed central 40% across calibration positions and continuous signed outer zones', () => {
+  it('uses the current shoulder as neutral and proportional signed travel independently of the initial hold', () => {
     const profile = calibrated();
-    for (const neutralHeight of [0.33, 0.5, 0.76]) {
-      const moved = { ...profile, neutral: { ...profile.neutral, wristHeight: neutralHeight } };
-      for (const [height, expected] of [[0.14, -1], [0.23, -0.5], [0.30, 0], [0.42, 0],
-        [0.5, 0], [0.69, 0], [0.70, 0], [0.77, 0.5], [0.86, 1]] as const) {
-        expect(axes(moved, { ...neutral, wristHeight: height })!.pitch).toBeCloseTo(expected);
+    for (const neutralHeight of [-0.02, 0, 0.03]) {
+      const moved = { ...profile, neutral: { ...profile.neutral, shoulderOffset: neutralHeight } };
+      for (const [height, expected] of [[-0.20, -1], [-0.13, -0.5], [-0.06, 0], [0, 0], [0.06, 0], [0.13, 0.5], [0.20, 1]] as const) {
+        expect(axes(moved, { ...neutral, shoulderOffset: height })!.pitch).toBeCloseTo(expected);
       }
     }
   });
@@ -124,7 +130,7 @@ describe('T30 calibration and axis isolation', () => {
     expect(axes(p, pose(-0.34))?.pitch).toBeCloseTo(-1);
     expect(axes(p, pose(0, 0.48))).toMatchObject({ roll: -1, pitch: 0 });
     expect(axes(p, pose(0.35, -0.53))).toMatchObject({ roll: 1, pitch: 1 });
-    expect(axes(p, pose(0.23))!.pitch).toBeLessThan(axes(p, pose(0.28))!.pitch);
+    expect(axes(p, pose(0.09))!.pitch).toBeLessThan(axes(p, pose(0.16))!.pitch);
     expect(axes(p, pose(0))?.pitch).toBe(0);
     expect(axes(p, { ...pose(0), shape: 0.5 })).toBeNull();
   });

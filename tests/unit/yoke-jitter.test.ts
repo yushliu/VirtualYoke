@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { axes, Calibration, YokeFilter, YokeSignal, type Pose } from '../../src/gesture/yoke';
 
 const pose = (offset: number, theta: number): Pose => ({
-  wristHeight: 0.5 + offset,
+  shoulderOffset: offset,
   theta, shape: 1, confidence: 1,
 });
 const intervals = [35, 55, 40, 65];
@@ -47,7 +47,7 @@ for (const pattern of ['alternating', 'random', 'waves']) {
       expect(output.poll(time).state).toBe('ENGAGED');
       return { pitch, roll, directPitch };
     }
-    const neutral = hold(0, 0), partial = hold(0.27, 0.22), full = hold(0.36, 0.48), release = hold(0, 0);
+    const neutral = hold(0, 0), partial = hold(0.13, 0.22), full = hold(0.23, 0.48), release = hold(0, 0);
     for (const v of [neutral, release]) {
       expect(Math.max(...v.pitch.map(Math.abs))).toBeLessThan(0.10);
       expect(Math.max(...v.roll.map(Math.abs))).toBeLessThan(0.10);
@@ -80,7 +80,7 @@ it('calibrates when wrist height and tilt wobble independently at a sparse frame
     for (let i = 0; c.collecting && i < 60; i++) {
       const a = [1, -1, 0.65, -0.65][i % 4]!, b = [-0.65, 1, -1, 0.65][i % 4]!;
       const p = pose(offset, angle + 0.05 * b);
-      p.wristHeight += 0.10 * a;
+      p.shoulderOffset += 0.10 * a;
       c.add(p, time);
       time += 200;
     }
@@ -106,7 +106,7 @@ it('never bridges invalid current observations or a different calibration with a
   expect(signal.update({ ...profile }, pose(-0.35, -0.48), 550)!.pitch).toBeCloseTo(-1);
 });
 
-it('stabilizes 10% wrist wobble at both frame boundaries without shifting the zones after loss', () => {
+it('stabilizes 10% wrist wobble at both shoulder-relative boundaries without shifting the zones after loss', () => {
   const calibration = new Calibration();
   let t = 0;
   for (const [offset, tilt] of targets) {
@@ -117,14 +117,14 @@ it('stabilizes 10% wrist wobble at both frame boundaries without shifting the zo
     }
   }
   const profile = calibration.profile!, signal = new YokeSignal();
-  for (const edge of [-0.2, 0.2]) {
+  for (const edge of [-0.06, 0.06]) {
     for (let i = 0; i < 48; i++, t += 50) {
       const value = signal.update(profile, pose(edge + (i % 2 ? 0.10 : -0.10), 0), t)!;
       if (i > 10) expect(Math.abs(value.pitch)).toBeLessThan(0.02);
     }
     expect(signal.update(profile, null, t)).toBeNull();
     t += 50;
-    expect(signal.update(profile, pose(edge * 1.35, 0), t)!.pitch).toBeCloseTo(Math.sign(edge) * 0.5);
+    expect(signal.update(profile, pose(Math.sign(edge) * 0.13, 0), t)!.pitch).toBeCloseTo(Math.sign(edge) * 0.5);
     t += 50;
   }
 });

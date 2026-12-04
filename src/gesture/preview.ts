@@ -1,21 +1,26 @@
-import type { Detection } from './hands';
-import { pitchNeutralHalfHeight } from './yoke';
+import type { Detection, Shoulder } from './hands';
+import { shoulderDeadband } from './yoke';
 
-export function drawHands(ctx: CanvasRenderingContext2D, hands: Detection[], width: number, height: number) {
+export function drawHands(ctx: CanvasRenderingContext2D, hands: Detection[], width: number, height: number, shoulder: Shoulder | null) {
   ctx.clearRect(0, 0, width, height);
-  ctx.save();
-  ctx.lineWidth = Math.max(2, height / 190);
-  ctx.setLineDash([width / 42, width / 70]);
-  ctx.strokeStyle = 'rgba(255,255,255,0.85)';
-  ctx.shadowColor = '#172023';
-  ctx.shadowBlur = 2;
-  ctx.beginPath();
-  for (const y of [0.5 - pitchNeutralHalfHeight, 0.5 + pitchNeutralHalfHeight]) {
-    ctx.moveTo(0, y * height);
-    ctx.lineTo(width, y * height);
+  if (shoulder) {
+    ctx.save();
+    ctx.lineWidth = Math.max(2, height / 190);
+    ctx.strokeStyle = '#ffffff';
+    ctx.shadowColor = '#172023';
+    ctx.shadowBlur = 2;
+    ctx.beginPath();
+    ctx.arc(shoulder.x * width, shoulder.y * height, Math.max(6, height / 55), 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([width / 42, width / 70]);
+    ctx.beginPath();
+    for (const y of [shoulder.y - shoulderDeadband, shoulder.y + shoulderDeadband]) {
+      ctx.moveTo(0, y * height);
+      ctx.lineTo(width, y * height);
+    }
+    ctx.stroke();
+    ctx.restore();
   }
-  ctx.stroke();
-  ctx.restore();
   ctx.lineWidth = 2;
   for (const h of hands) {
     if (h.points.length !== 21 || !h.points.every(p => Number.isFinite(p.x) && Number.isFinite(p.y))) continue;
