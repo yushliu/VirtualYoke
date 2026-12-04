@@ -28,7 +28,7 @@ Phase 0 establishes `npm ci`, `npm run typecheck`, `npm run lint`, `npm run test
 | T16 | F09,F07 | Sim/manual | Misaligned approach, advance power, climb again | Go-around possible; no forced landing or mission gate |
 | T17 | F10,A05 | Unit/E2E | G held/repeated, toggle start/stop, R/F and slider, B holds/cancels | Single ignition edge, timed engine phase, smooth thrust, bounded/retained throttle, brake releases, no AI changes |
 | T18 | F10,F16 | Sim/manual | Shut down airborne; restart after glide | No powered thrust when off; physically plausible glide; correct restart and audio |
-| T19 | F11,F12,A03 | E2E/manual | Switch 1/2, drag look, wait 3 s then return; resize | Cockpit pilot-eye and chase follow state; six-pack hidden in chase; view returns; yoke follows applied command |
+| T19 | F11,F12,A03 | E2E/manual | Switch 1/2, drag look, wait 3 s then return; resize | Cockpit pilot-eye and chase follow state; six-pack hidden in chase; view returns; both virtual hands follow the applied yoke command |
 | T20 | F13,F14 | Unit/E2E | Feed known snapshot, rotate/accelerate/climb in sim | All six dials, secondary controls and indicators correspond to readout/units; correct heading wrap and saturation |
 | T21 | F15 | Unit/E2E | Known projection coordinates, heading, pan/zoom/inverse, follow | Correct map/airport alignment and marker orientation, scale, world coverage |
 | T22 | F15,A05 | E2E/manual | Open M while moving with engine on, operate controls and drag/zoom | Tick/time and marker advance; map open does not pause; manual pause freezes; resume/return preserves state |
@@ -38,7 +38,7 @@ Phase 0 establishes `npm ci`, `npm run typecheck`, `npm run lint`, `npm run test
 | T26 | F18,Q01 | E2E | Intro/start/continue/settings/pause/reset/crash; hide tab for 10 s | No catch-up after pause/hidden; pause reasons preserved; reset clears held inputs and jobs |
 | T27 | F19,A05 | E2E | Keyboard flight with all key controls; repeat keys; blur while held | Full directions and other actions; spring-return and key clearing; no stale brake or engine double toggle |
 | T28 | A01,Q02 | E2E | Fresh install, consent allow/deny/dismiss, cancel while pending, switch OFF | AI preferred but no request until action; keyboard fallback; late stream disposed; AI OFF frees resources |
-| T29 | A02,Q02 | Unit/manual | Replay landmarks, real camera in varied lighting; swap hands, mirrored preview, occlusion | Correct hand identity and 21-point interpretation, no inference from x-order alone; stale/ambiguous results invalid |
+| T29 | A02,Q02 | Unit/manual | Replay left-only, right-only and two-hand frames, swap order and vary right-hand height, mirror preview, occlusion, real camera in varied lighting | Both visible hand shapes are drawn, only the left can identify, advance calibration or steer, stale/ambiguous results invalid |
 | T30 | A03,A06 | Unit/manual | Neutral, left/right turn, pull/push, combined axis, varying distance | Correct signs and monotonicity, calibration thresholds and cross-talk below gate; no pitch fabricated from absolute depth |
 | T31 | A03,A06 | Unit | Irregular timestamps, dead zone, noise, sudden changes, stale frames | Bounded finite filtering, correct elapsed time, no queue buildup, no abrupt jumps on regrip |
 | T32 | A04,A05 | Integration | AI ground and airborne state, inject keyboard direction + physical throttle/brake/ignition | Exclusive AI directions, automatic steering/roll/yaw routing, physical commands still valid |

@@ -4,7 +4,7 @@ export const guideSteps = ['identify', ...steps] as const;
 export type GuideStep = (typeof guideSteps)[number];
 
 export const guideCopy: Record<GuideStep, [string, string]> = {
-  identify: ['举起左手', '面对镜头，举起自己的左手。右手可以放在键盘上。'],
+  identify: ['举起左手', '面对镜头，举起自己的左手。右手也可以入镜，或留在键盘上。'],
   neutral: ['左手自然轻握', '左手放在胸前，手腕自然，指根朝上。轻轻弯曲手指，停约 1 秒。'],
   pull: ['左手向胸前收', '保持手腕角度，把左手往胸口收，远离镜头。在舒服的位置停一下。'],
   push: ['左手向镜头推', '保持手腕角度，把左手向镜头推出，在前方停一下。'],
@@ -37,12 +37,20 @@ export function motionGuide(canvas: HTMLCanvasElement, signal: AbortSignal) {
     for (const t of [-0.55, 0.55]) line(u, v, u - 10 * Math.cos(a + t), v - 10 * Math.sin(a + t), gold, 3);
   }
   function arm(sx: number, sy: number, ex: number, ey: number, x: number, y: number, highlight: boolean) {
-    const colour = highlight ? mint : outline;
+    const colour = highlight ? mint : gold;
     line(sx, sy, ex, ey, colour, 22); line(ex, ey, x, y, colour, 19);
     line(sx, sy, ex, ey, jacket, 18); line(ex, ey, x, y, jacket, 15);
     oval(x, y, 10, 11, colour);
     line(x - 4, y - 2, x + 4, y - 3, jacket, 1.6);
     line(x - 4, y + 2, x + 4, y + 1, jacket, 1.6);
+  }
+  // Draw both grips around the same illustrated yoke, with thumbs facing inward.
+  function grip(x: number, y: number, side: number, tilt: number, color: string) {
+    ctx.save(); ctx.translate(x, y); ctx.rotate(tilt); ctx.scale(side, 1);
+    path('M-8 6 Q-13 1 -12 -9 L-12 -18 Q-11 -23 -7 -22 Q-5 -26 -1 -24 Q3 -27 6 -23 Q11 -23 12 -17 L12 -8 Q17 -18 20 -13 Q21 -8 16 -3 L9 5 Z', color, jacket, 2);
+    line(-8, -16, 6, -17, jacket, 1.6);
+    line(-7, -11, 6, -12, jacket, 1.6);
+    ctx.restore();
   }
   function front(p: number) {
     path('M117 234 Q124 151 142 134 Q153 124 177 122 L200 139 L223 122 Q249 125 258 134 Q278 157 283 234 Z', jacket, outline);
@@ -57,21 +65,22 @@ export function motionGuide(canvas: HTMLCanvasElement, signal: AbortSignal) {
         const x = 102 - 3 * p + 4 * i, y = 142 - 63 * p;
         line(x, y, x - 2 + i, y - 13 - Math.sin(i) * 4, mint, 3.5);
       }
-      path('M251 145 Q264 169 251 189', '', outline, 4);
+      arm(254, 142, 276, 194, 253, 178, false);
+      grip(253, 178, -1, 0, gold);
       arrow(77, 134, 77, 91);
       return;
     }
     const a = (step === 'left' ? -1 : step === 'right' ? 1 : 0) * p * 0.45;
     const y = 159 + (step === 'neutral' ? 14 * (1 - p) : 0);
-    arm(254, 142, 271, 179, 252, 207, false);
-    arm(146, 142, 118, 199, 146, y + 12, true);
-    ctx.save(); ctx.translate(146, y + 12); ctx.rotate(a);
-    path('M-9 1 Q-17 -6 -13 -18 Q-15 -29 -7 -30 Q-3 -35 2 -31 Q9 -34 12 -27 Q17 -24 14 -14 L9 -1 Z', mint, jacket, 2);
-    line(-8, -22, 9, -23, jacket, 2);
-    line(-6, -17, 8, -18, jacket, 1.5);
+    ctx.save(); ctx.translate(200, y); ctx.rotate(a);
+    path('M-54 -5 L-53 11 Q-51 20 -41 20 L-17 20 Q0 28 17 20 L41 20 Q51 20 53 11 L54 -5', '', outline, 6);
     ctx.restore();
-    if (step === 'left' || step === 'right')
-      arrow(146, y - 40, 146 + (step === 'left' ? -35 : 35), y - 40);
+    for (const side of [-1, 1]) {
+      const x = 200 + side * 54 * Math.cos(a), wristY = y + side * 54 * Math.sin(a);
+      arm(200 + side * 54, 143, 200 + side * 74, 196 + side * 10 * Math.sin(a), x, wristY + 3, side === -1);
+      grip(x, wristY + 3, -side, a, side === -1 ? mint : gold);
+    }
+    if (step === 'left' || step === 'right') arrow(200, y - 43, 200 + (step === 'left' ? -32 : 32), y - 43);
   }
   function side(p: number) {
     const pull = step === 'pull';
@@ -88,9 +97,13 @@ export function motionGuide(canvas: HTMLCanvasElement, signal: AbortSignal) {
     ctx.fillText('镜头', 333, 199);
     const elbowX = 154 + (x - 214) * 0.68;
     const elbowY = 190 - Math.max(0, x - 214) * 0.30;
-    arm(125, 139, 143, 181, 161, 202, false);
-    arm(134, 143, elbowX, elbowY, x, 151, true);
-    arrow(214, 117, pull ? 170 : 263, 117);
+    // Offset the far grip in this three-quarter side view so both hands remain visible.
+    arm(126, 139, elbowX + 9, elbowY - 17, x + 20, 134, false);
+    grip(x + 20, 134, -1, 0.08, gold);
+    line(x + 20, 135, x, 158, outline, 5);
+    arm(134, 146, elbowX, elbowY + 4, x, 158, true);
+    grip(x, 158, 1, 0.08, mint);
+    arrow(214, 89, pull ? 170 : 263, 89);
   }
   function draw(time: number) {
     frame = 0;

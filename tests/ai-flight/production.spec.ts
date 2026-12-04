@@ -147,6 +147,45 @@ test('T32–T36 production calibration, exclusive controls, independent right-ha
   await expect(page.locator('#status')).toHaveText('已暂停');
   await expect(page.locator('#power')).toHaveText(power!);
 });
+test('setup draws each visible hand while only the left hand can identify or complete a pose', async ({ page, context }) => {
+  await context.grantPermissions(['camera']);
+  await page.clock.install();
+  await installSyntheticHands(page);
+  await page.goto('./');
+  const pose = (scale: number, one: boolean) => page.evaluate(([s, one]) =>
+    Reflect.get(window, 'setPose')(s, 0, one), [scale, one]);
+  const hideLeft = () => page.evaluate(() => Reflect.get(window, 'setLeftVisible')(false));
+  const handsInPreview = () => page.locator('#yoke-hands').evaluate((canvas: HTMLCanvasElement) => {
+    const { width, height } = canvas;
+    const rgba = canvas.getContext('2d')!.getImageData(0, 0, width, height).data;
+    const painted = [0, 0];
+    for (let i = 3; i < rgba.length; i += 4) {
+      if (rgba[i]! > 80) painted[(Math.floor(i / 4) % width) < width / 2 ? 0 : 1]!++;
+    }
+    // CSS mirrors the raw canvas. The subject's left occupies the right half of its buffer.
+    return { left: painted[1]! > 30, right: painted[0]! > 30 };
+  });
+  await pose(1, false);
+  await hideLeft();
+  await page.locator('#yoke-enable').click();
+  await expect(page.locator('#yoke-stage')).toHaveText('正在识别');
+  await page.clock.runFor(1200);
+  const panel = page.locator('#yoke-panel');
+  await expect(panel).toHaveAttribute('data-step', 'identify');
+  expect(await handsInPreview()).toEqual({ left: false, right: true });
+  await pose(1, false);
+  await page.clock.runFor(2800);
+  await expect(panel).toHaveAttribute('data-step', 'pull');
+  expect(await handsInPreview()).toEqual({ left: true, right: true });
+  await page.evaluate(() => Reflect.get(window, 'setRightPose')(0.7, -0.65));
+  await page.clock.runFor(2200);
+  await expect(panel).toHaveAttribute('data-step', 'pull');
+  await pose(0.85, true);
+  await page.clock.runFor(1400);
+  expect(await handsInPreview()).toEqual({ left: true, right: false });
+  await expect(panel).toHaveAttribute('data-step', 'push');
+});
+
 test('full-page guide accepts a late small pull without clicking retry and can be cancelled on a narrow screen', async ({ page, context }, info) => {
   await context.grantPermissions(['camera']);
   await page.clock.install();

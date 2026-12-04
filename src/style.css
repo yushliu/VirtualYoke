@@ -548,6 +548,11 @@ main.in-yoke-setup { max-width: none; padding: 0; }
   display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 10px 16px;
   border-bottom: 1px solid #405553; color: #b2c7c0; font-size: 12px;
 }
+.in-yoke-setup #yoke-panel .hand-key {
+  display: flex; flex-wrap: wrap; gap: 5px 20px; margin: 0; font-size: 13px;
+}
+.hand-key span:first-child { color: #7cf5d8; }
+.hand-key span:last-child { color: #ffd078; }
 .setup-card-head h3 { margin: 0; font-size: 15px; font-weight: 650; color: #f1efe6; }
 .in-yoke-setup .yoke-preview, #guide-motion {
   display: block; width: 100%; height: clamp(185px, 41vh, 420px); border-radius: 0;

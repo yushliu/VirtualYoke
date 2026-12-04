@@ -9,6 +9,7 @@ import {
   MeshLambertMaterial,
   Object3D,
   SphereGeometry,
+  Vector3,
   type Material,
 } from 'three';
 import { GF01, hash, WORLD } from '../world/terrain';
@@ -102,13 +103,34 @@ export function aircraftModel() {
     rod(cockpit, cream, [0.67 * side, 0.07, -0.91], [0.57 * side, 1.1, -0.65], 0.035);
   const yoke = new Group();
   cockpit.add(yoke);
-  yoke.position.set(0, 0.405, -0.81);
+  const yokeNeutralZ = -0.91;
+  yoke.position.set(0, 0.46, yokeNeutralZ);
   rod(yoke, dark, [0, 0, -0.15], [0, 0, 0], 0.022);
   for (const side of [-1, 1]) {
     rod(yoke, navy, [0, 0, 0], [side * 0.14, -0.018, 0.018], 0.022);
     rod(yoke, dark, [side * 0.14, -0.018, 0.018], [side * 0.16, 0.073, 0.03], 0.026);
     oval(yoke, gold, side * 0.16, 0.073, 0.03, 0.025, 0.014, 0.025);
   }
+
+  const leather = mat(0xb9774e), knuckles = mat(0xc88a61), sleeve = mat(0x39585b);
+  const up = new Vector3(0, 1, 0), wrist = new Vector3(), direction = new Vector3();
+  const forearms = [-1, 1].map(side => {
+    const hand = new Group();
+    hand.name = side < 0 ? 'pilot-left-hand' : 'pilot-right-hand';
+    hand.position.set(side * 0.16, 0.038, 0.035);
+    yoke.add(hand);
+    // The back of each glove faces the pilot. Fingers curl around the grip and the thumb crosses inward.
+    oval(hand, leather, side * 0.012, 0, 0.025, 0.036, 0.052, 0.026);
+    for (let i = 0; i < 4; i++) {
+      const finger = oval(hand, knuckles, side * 0.029, 0.030 - i * 0.017, 0.002, 0.018, 0.010, 0.027 - i * 0.002);
+      finger.rotation.y = side * 0.38;
+    }
+    oval(hand, knuckles, -side * 0.019, 0.024, 0.018, 0.016, 0.028, 0.020).rotation.z = -side * 0.65;
+    const elbow = new Vector3(side * 0.27, 0.22, -0.44);
+    const mesh = new Mesh(new CylinderGeometry(0.024, 0.048, 1, 10), sleeve);
+    cockpit.add(mesh);
+    return { mesh, elbow, cuff: hand.position.clone().add(new Vector3(side * 0.018, -0.031, 0.036)) };
+  });
   return {
     yoke,
     root,
@@ -116,7 +138,14 @@ export function aircraftModel() {
     cockpit,
     animate(s: AircraftState, elapsed: number, ai = false) {
       yoke.rotation.z = -(s.applied.roll + (ai ? s.applied.steering : 0)) * 1.05;
-      yoke.position.z = -0.81 + s.applied.pitch * 0.07;
+      yoke.position.z = yokeNeutralZ + s.applied.pitch * 0.07;
+      for (const { mesh, elbow, cuff } of forearms) {
+        wrist.copy(cuff).applyQuaternion(yoke.quaternion).add(yoke.position);
+        direction.subVectors(wrist, elbow);
+        mesh.scale.y = direction.length();
+        mesh.position.addVectors(wrist, elbow).multiplyScalar(0.5);
+        mesh.quaternion.setFromUnitVectors(up, direction.normalize());
+      }
       prop.rotation.z = (prop.rotation.z + elapsed * s.rpmNormalized * 95) % (2 * Math.PI);
       elevator.rotation.x = -s.applied.pitch * 0.36;
       rudder.rotation.y = s.applied.yaw * 0.42;

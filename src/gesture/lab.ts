@@ -92,7 +92,7 @@ function status(s: string, active: boolean) {
     prompt.textContent = '启用摄像头开始新会话，或生成本次数值报告。';
   }
   if (ready) {
-    prompt.textContent = '请举起左手，右手保持低一些。';
+    prompt.textContent = '请举起左手，手掌朝向镜头。';
     tick();
   }
   buttons();
@@ -120,7 +120,7 @@ function sample(s: Sample) {
   height = video.videoHeight;
   frameRate = (video.srcObject as MediaStream)?.getVideoTracks()[0]?.getSettings().frameRate;
   const obs = tracker.observe(s.hands, width, height, s.timestamp);
-  draw(!identified ? s.hands : obs.detection ? [obs.detection] : []);
+  draw(s.hands);
   if (cal.collecting) {
     cal.add(obs.pose, s.timestamp, obs.reason);
     progress.textContent = cal.message;
@@ -183,7 +183,7 @@ function tick() {
     identifyAt = 0;
     identified = !!latest && now - latest.timestamp < 250 && tracker.identifyLeft(latest.hands);
     if (identified) nextPrompt();
-    else prompt.textContent = '未能确认。举起左手，放低右手后重试。';
+    else prompt.textContent = '未能确认。请把左手放在镜头内后重试。';
     buttons();
   }
   if (collectAt && now >= collectAt) {
@@ -283,7 +283,7 @@ function fresh() {
   latest = undefined;
   condition.readOnly = false;
   progress.textContent = '';
-  prompt.textContent = '举起自己的左手，另一只手放在画面外。';
+  prompt.textContent = '举起自己的左手，手掌朝向镜头。';
 }
 start.onclick = () => {
   if (started && !window.confirm('开始新的测量会话？请先复制需要保留的报告。')) return;
@@ -300,7 +300,7 @@ start.onclick = () => {
 stop.onclick = () => camera.stop();
 identify.onclick = () => {
   identifyAt = performance.now() + 2000;
-  prompt.textContent = '举起左手，右手自然放低，保持 2 秒。';
+  prompt.textContent = '举起左手，手掌朝向镜头，保持 2 秒。';
   buttons();
 };
 collect.onclick = () => {

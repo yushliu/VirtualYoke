@@ -120,7 +120,7 @@ export function flightPanel(signal: AbortSignal, hooks: Hooks) {
       suspend(text);
     }
     phase(readyModel ? '正在识别' : active ? '准备摄像头' : '摄像头已关闭');
-    status(readyModel ? '举起左手并稍作停留，右手可以自然放低。' : text);
+    status(readyModel ? '请举起左手并稍作停留。右手入镜时也会显示。' : text);
     display();
     hooks.wake();
   });
@@ -140,7 +140,7 @@ export function flightPanel(signal: AbortSignal, hooks: Hooks) {
     }
     if (setup && step === 'identify') {
       if (tracker.identifyLeft(s.hands, s.timestamp)) prepare('neutral', now);
-      else status(s.hands.length > 1 ? '让左手明显高于右手，稍作停留。' : '请举起左手，手掌朝向镜头。');
+      else status('请举起左手，手掌朝向镜头，稍作停留。');
     } else if (setup && prepareUntil && s.timestamp >= prepareUntil) {
       prepareUntil = 0;
       retryAt = now + 10000;
@@ -148,7 +148,7 @@ export function flightPanel(signal: AbortSignal, hooks: Hooks) {
       phase('正在采集');
     }
     const obs = tracker.observe(s.hands, width, height, s.timestamp);
-    drawHands(ctx, step === 'identify' ? s.hands : obs.detection ? [obs.detection] : [], width, height);
+    drawHands(ctx, s.hands, width, height);
     if (cal.collecting) {
       cal.add(obs.pose, s.timestamp, obs.reason);
       status(cal.message);

@@ -34,7 +34,7 @@ export async function installSyntheticHands(page: Page, keepRealInference = fals
         world[mcp + 1] = { ...p, y: p.y - 0.03 };
         world[mcp + 3] = { ...p, y: p.y + 0.01, z: 0.015 };
       }
-      return { label: side < 0 ? 'Right' : 'Left', score: 0.98, points, world };
+      return { label: side < 0 ? 'Left' : 'Right', score: 0.98, points, world };
     };
     const fixtureHands = () => {
       const noise = [1, -1, 0.65, -0.65][frame++ % 4]!;

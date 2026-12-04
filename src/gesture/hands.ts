@@ -73,57 +73,44 @@ function palm(hand: Detection, width: number, height: number): Palm | null {
   };
 }
 
-export class LeftHandTracker {
-  private leftLabel = '';
-  private previous: { left: Palm; t: number } | undefined;
+// The Tasks worker receives the original video frame. Only the preview is mirrored by CSS.
+function leftDetections(hands: Detection[]) {
+  return hands.filter((hand) => hand.label === 'Left');
+}
 
-  private candidate = '';
+export class LeftHandTracker {
+  private identified = false;
+  private previous: { left: Palm; t: number } | undefined;
   private since = 0;
   private lastSeen = -Infinity;
   private matches = 0;
 
   identifyLeft(hands: Detection[], t?: number) {
-    if (!hands.length) return false;
-    let raised = hands[0]!;
-    if (hands.length === 2) {
-      const other = hands[1]!;
-      const y = raised.points[0]?.y, otherY = other.points[0]?.y;
-      if (y === undefined || otherY === undefined || !Number.isFinite(y - otherY) ||
-          !['Left', 'Right'].includes(other.label) || !['Left', 'Right'].includes(raised.label) ||
-          raised.label === other.label || Math.abs(y - otherY) < 0.13) {
-        this.candidate = '';
-        return false;
-      }
-      if (otherY < y) raised = other;
-    }
-    if (hands.length > 2 || !['Left', 'Right'].includes(raised.label) ||
-        !(raised.score >= 0.60 && raised.score <= 1) || raised.points.length !== 21 ||
-        !inImage(raised.points[0]!)) {
-      this.candidate = '';
-      return false;
-    }
+    const candidates = leftDetections(hands);
+    const left = candidates[0];
+    if (candidates.length !== 1 || !left || !(left.score >= 0.60 && left.score <= 1) ||
+        left.points.length !== 21 || !inImage(left.points[0]!)) return false;
     if (t !== undefined) {
       if (!Number.isFinite(t) || t <= this.lastSeen) return false;
-      if (this.candidate !== raised.label || t - this.lastSeen > 500) {
+      if (t - this.lastSeen > 500) {
         this.since = t;
         this.matches = 0;
       }
-      this.candidate = raised.label;
       this.lastSeen = t;
       this.matches++;
       if (this.matches < 3 || t - this.since < 200) return false;
     }
-    this.leftLabel = raised.label;
+    this.identified = true;
     this.previous = undefined;
     return true;
   }
 
   observe(hands: Detection[], width: number, height: number, t: number) {
-    const candidates = hands.filter((h) => h.label === this.leftLabel);
+    const candidates = this.identified ? leftDetections(hands) : [];
     const detection = candidates.length === 1 ? candidates[0]! : null;
     const left = detection ? palm(detection, width, height) : null;
     let pose: Pose | null = null, reason = '';
-    if (!this.leftLabel) reason = '请举起左手';
+    if (!this.identified) reason = '请举起左手';
     else if (candidates.length > 1) reason = '左手身份有歧义';
     else if (!left) reason = '请让左手的手腕和指根都在画面里';
     else if (this.previous && t - this.previous.t < 200 &&

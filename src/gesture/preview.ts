@@ -4,8 +4,18 @@ export function drawHands(ctx: CanvasRenderingContext2D, hands: Detection[], wid
   ctx.clearRect(0, 0, width, height);
   ctx.lineWidth = 2;
   for (const h of hands) {
-    if (h.points.length !== 21) continue;
-    ctx.strokeStyle = h.label === 'Left' ? '#ffd078' : '#7cf5d8';
+    if (h.points.length !== 21 || !h.points.every(p => Number.isFinite(p.x) && Number.isFinite(p.y))) continue;
+    const left = h.label === 'Left';
+    ctx.strokeStyle = left ? '#7cf5d8' : '#ffd078';
+    ctx.fillStyle = left ? 'rgba(124,245,216,0.18)' : 'rgba(255,208,120,0.18)';
+    ctx.beginPath();
+    for (const id of [0, 5, 9, 13, 17]) {
+      const p = h.points[id]!;
+      if (id === 0) ctx.moveTo(p.x * width, p.y * height);
+      else ctx.lineTo(p.x * width, p.y * height);
+    }
+    ctx.closePath();
+    ctx.fill();
     for (const chain of [
       [0, 1, 2, 3, 4],
       [0, 5, 6, 7, 8],
@@ -22,5 +32,12 @@ export function drawHands(ctx: CanvasRenderingContext2D, hands: Detection[], wid
       });
       ctx.stroke();
     }
+    ctx.fillStyle = ctx.strokeStyle;
+    ctx.beginPath();
+    for (const p of h.points) {
+      ctx.moveTo(p.x * width + 2, p.y * height);
+      ctx.arc(p.x * width, p.y * height, 2, 0, 2 * Math.PI);
+    }
+    ctx.fill();
   }
 }

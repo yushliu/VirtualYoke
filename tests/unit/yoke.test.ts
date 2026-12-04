@@ -38,7 +38,7 @@ describe('T29 physical hand identity', () => {
   }
   it('keeps exactly the same left pose with the right hand present, moving, absent or open', () => {
     const pair = new LeftHandTracker();
-    const hands = [detection(0.75, 'Right'), detection(0.24, 'Left')];
+    const hands = [detection(0.75, 'Left'), detection(0.24, 'Right')];
     expect(pair.identifyLeft([hands[0]!])).toBe(true);
     const read = (bend: number) => {
       for (const hand of hands) {
@@ -62,31 +62,30 @@ describe('T29 physical hand identity', () => {
     expect(read(0.58).pose).not.toBeNull();
     expect(read(0).pose).toBeNull();
   });
-  it('identifies the raised wrist despite a visible second hand and a missed detection', () => {
-    const pair = new LeftHandTracker();
-    const high = detection(0.75, 'Right'), low = detection(0.24, 'Left');
-    high.score = 0.63;
-    high.points = high.points.map((p) => ({ ...p, y: p.y - 0.18 }));
-    expect(pair.identifyLeft([low, high], 0)).toBe(false);
-    expect(pair.identifyLeft([], 80)).toBe(false);
-    expect(pair.identifyLeft([high, low], 130)).toBe(false);
-    expect(pair.identifyLeft([low, high], 260)).toBe(true);
-    expect(pair.identifyLeft([low, detection(0.75, 'Right')], 300)).toBe(false);
-    expect(pair.identifyLeft([high, { ...low, label: high.label }], 400)).toBe(false);
+  it('confirms only the subject’s left hand regardless of right-hand height or detection order', () => {
+    const tracker = new LeftHandTracker();
+    const left = detection(0.75, 'Left'), right = detection(0.24, 'Right');
+    for (const t of [0, 100, 250]) expect(tracker.identifyLeft([right], t)).toBe(false);
+    expect(tracker.identifyLeft([right, left], 300)).toBe(false);
+    right.points = right.points.map(p => ({ ...p, y: p.y - 0.28 }));
+    expect(tracker.identifyLeft([left, right], 420)).toBe(false);
+    expect(tracker.identifyLeft([right, left], 540)).toBe(true);
+    expect(tracker.observe([right], 640, 480, 580).pose).toBeNull();
+    expect(tracker.identifyLeft([left, { ...right, label: 'Left' }], 600)).toBe(false);
   });
   it('keeps a visible palm when a fingertip grazes the edge but rejects a clipped wrist', () => {
     const pair = new LeftHandTracker();
-    const left = detection(0.75, 'Right'), right = detection(0.24, 'Left');
+    const left = detection(0.75, 'Left'), right = detection(0.24, 'Right');
     pair.identifyLeft([left]);
     left.points[8] = { ...left.points[8]!, y: -0.015 };
     expect(pair.observe([left, right], 640, 480, 0).left).not.toBeNull();
     left.points[0] = { ...left.points[0]!, y: -0.015 };
     expect(pair.observe([left, right], 640, 480, 50).left).toBeNull();
   });
-  it('learns the physical left label and rejects ambiguous labels, clipping and implausible jumps', () => {
+  it('confirms the physical left hand and rejects ambiguous labels, clipping and implausible jumps', () => {
     const pair = new LeftHandTracker();
-    const left = detection(0.75, 'Right'),
-      right = detection(0.24, 'Left');
+    const left = detection(0.75, 'Left'),
+      right = detection(0.24, 'Right');
     expect(pair.observe([left, right], 640, 480, 0).pose).toBeNull();
     expect(pair.identifyLeft([left])).toBe(true);
     const read = (hands: Detection[], t: number) => pair.observe(hands, 640, 480, t);
@@ -97,14 +96,14 @@ describe('T29 physical hand identity', () => {
     expect(
       read(
         [
-          { ...right, label: 'Right' },
-          { ...left, label: 'Left' },
+          { ...right, label: 'Left' },
+          { ...left, label: 'Right' },
         ],
         40,
       ).pose,
     ).toBeNull();
-    expect(read([detection(0.5, 'Right'), right], 50).reason).toMatch(/跳变/);
-    expect(read([detection(1.1, 'Right'), right], 60).pose).toBeNull();
+    expect(read([detection(0.5, 'Left'), right], 50).reason).toMatch(/跳变/);
+    expect(read([detection(1.1, 'Left'), right], 60).pose).toBeNull();
   });
 });
 

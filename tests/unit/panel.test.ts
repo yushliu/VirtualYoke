@@ -1,3 +1,4 @@
+import { Vector3 } from 'three';
 import { expect, test, vi } from 'vitest';
 import { instrumentValues } from '../../src/instruments/panel';
 import { FlightAudio, soundLevels } from '../../src/audio/sound';
@@ -45,6 +46,20 @@ test('T19 applied roll turns the actual cockpit mesh and pulling draws it toward
   expect(model.yoke.position.z).toBeLessThan(neutralZ);
   model.animate(snapshot.state, 0);
   expect(model.yoke.position.z).toBe(neutralZ);
+});
+test('T19 the two cockpit hands stay on the moving grips even with no camera input', () => {
+  const model = aircraftModel();
+  const hands = ['pilot-left-hand', 'pilot-right-hand'].map(name => model.cockpit.getObjectByName(name)!);
+  expect(hands.every(hand => hand.parent === model.yoke && hand.children.length > 0)).toBe(true);
+  const positions = () => hands.map(hand => hand.getWorldPosition(new Vector3()));
+  const [left, right] = positions();
+  model.animate({ ...snapshot.state, applied: { roll: 0, steering: 0.5, pitch: 1, yaw: 0 } }, 0, true);
+  const [turnedLeft, turnedRight] = positions();
+  expect(turnedLeft!.y).toBeGreaterThan(left!.y);
+  expect(turnedRight!.y).toBeLessThan(right!.y);
+  expect(turnedLeft!.z).toBeGreaterThan(left!.z);
+  expect(turnedRight!.z).toBeGreaterThan(right!.z);
+  expect(turnedLeft!.distanceTo(turnedRight!)).toBeCloseTo(left!.distanceTo(right!));
 });
 test('T21 overview contains the full extent and zoom keeps cursor world coordinates fixed', () => {
   const w = 900,

@@ -60,6 +60,10 @@ The owner requested the integrated simulator and chose to receive the local buil
 
 按操作者要求，单手与双手入镜共用同一套左手方向输入。全屏设定识别并锁定举起的左手，之后从左手腕到指根的角度提取转向，从左掌相对中立位置的投影大小提取推拉。右手可以一直操作油门、点火或刹车。原型的双掌连线、双掌深度一致性和单手按键三秒宽限由此替换。实际左手追踪丢失后仍按 120 / 350 / 500 ms 保持、回中和暂停。原双手真人结果仅代表原型。[现行手势规格](GESTURE_SPEC.md)
 
+## 双手显示与左手输入 · 2026-12-03
+
+操作者要求设定页同时呈现实际看到的左右手和双手动作示范。摄像头预览绘出每只可见手的指节和掌形。动画及驾驶舱都保留虚拟右手。操纵输入从确认身份起只读取左手候选，右手高度、握姿和是否入镜均不参与任何采集或方向计算。视觉模型采用 Tasks 的未镜像输入约定，镜像开关只作用于预览。[MediaPipe Tasks 手部身份约定](https://github.com/google-ai-edge/mediapipe/blob/master/mediapipe/tasks/python/vision/hand_landmarker.py)
+
 ## Release blockers / open questions
 
 - Fore/aft hand motion depth proxy has not been validated on the user's webcam. If foreshortening, grip occlusion or scale variation makes pitch unreliable, discuss alternate mapping or sensor choice with the user before implementation changes.
