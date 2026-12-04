@@ -4,12 +4,12 @@ export const guideSteps = ['identify', ...steps] as const;
 export type GuideStep = (typeof guideSteps)[number];
 
 export const guideCopy: Record<GuideStep, [string, string]> = {
-  identify: ['举起左手', '面对镜头，举起自己的左手。右手可以自然放低。'],
-  neutral: ['双手水平轻握', '双手放在胸前，像握住操纵盘两侧。手腕大致同高，停约 1 秒。'],
-  pull: ['双手向胸前收', '从中立位把双手一起往胸口收，远离镜头。到舒服的位置停一下。'],
-  push: ['双手向镜头推', '把双手一起向镜头推出，保持双手同高，在前方停一下。'],
-  left: ['向左转动', '回到胸前的中立位置。左手降低、右手抬高，像把操纵盘向左转。'],
-  right: ['向右转动', '保持前后位置。右手降低、左手抬高，向右转到舒服的位置后停一下。'],
+  identify: ['举起左手', '面对镜头，举起自己的左手。右手可以放在键盘上。'],
+  neutral: ['左手自然轻握', '左手放在胸前，手腕自然，指根朝上。轻轻弯曲手指，停约 1 秒。'],
+  pull: ['左手向胸前收', '保持手腕角度，把左手往胸口收，远离镜头。在舒服的位置停一下。'],
+  push: ['左手向镜头推', '保持手腕角度，把左手向镜头推出，在前方停一下。'],
+  left: ['左手向左倾', '回到中立距离，轻轻转动左手，让指根向自己的左边倾斜。'],
+  right: ['左手向右倾', '保持前后位置，转动左手，让指根向自己的右边倾斜。'],
 };
 
 // The front view mirrors the pilot. A side view makes fore/aft travel visible.
@@ -63,18 +63,15 @@ export function motionGuide(canvas: HTMLCanvasElement, signal: AbortSignal) {
     }
     const a = (step === 'left' ? -1 : step === 'right' ? 1 : 0) * p * 0.45;
     const y = 159 + (step === 'neutral' ? 14 * (1 - p) : 0);
-    ctx.save(); ctx.translate(200, y); ctx.rotate(a);
-    path('M-61 -7 L-59 9 Q-58 17 -45 17 L-18 17 Q0 28 18 17 L45 17 Q58 17 59 9 L61 -7', '', '#688e87', 5);
+    arm(254, 142, 271, 179, 252, 207, false);
+    arm(146, 142, 118, 199, 146, y + 12, true);
+    ctx.save(); ctx.translate(146, y + 12); ctx.rotate(a);
+    path('M-9 1 Q-17 -6 -13 -18 Q-15 -29 -7 -30 Q-3 -35 2 -31 Q9 -34 12 -27 Q17 -24 14 -14 L9 -1 Z', mint, jacket, 2);
+    line(-8, -22, 9, -23, jacket, 2);
+    line(-6, -17, 8, -18, jacket, 1.5);
     ctx.restore();
-    for (const side of [-1, 1]) {
-      arm(200 + 54 * side, 142, 200 + 77 * side, 199 + side * Math.sin(a) * 14,
-        200 + 61 * side * Math.cos(a), y + 61 * side * Math.sin(a), true);
-    }
-    if (step === 'left' || step === 'right') {
-      const dir = step === 'left' ? 1 : -1;
-      arrow(98, 155 - dir * 12, 98, 155 + dir * 12);
-      arrow(302, 155 + dir * 12, 302, 155 - dir * 12);
-    }
+    if (step === 'left' || step === 'right')
+      arrow(146, y - 40, 146 + (step === 'left' ? -35 : 35), y - 40);
   }
   function side(p: number) {
     const pull = step === 'pull';
@@ -91,7 +88,7 @@ export function motionGuide(canvas: HTMLCanvasElement, signal: AbortSignal) {
     ctx.fillText('镜头', 333, 199);
     const elbowX = 154 + (x - 214) * 0.68;
     const elbowY = 190 - Math.max(0, x - 214) * 0.30;
-    arm(125, 139, elbowX - 8, elbowY - 9, x - 9, 143, false);
+    arm(125, 139, 143, 181, 161, 202, false);
     arm(134, 143, elbowX, elbowY, x, 151, true);
     arrow(214, 117, pull ? 170 : 263, 117);
   }

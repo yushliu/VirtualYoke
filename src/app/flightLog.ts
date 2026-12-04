@@ -54,7 +54,7 @@ export function flightLog(signal: AbortSignal, buildFile:string) {
     mark,
     update(s: StepResult, seed: number, quality: string, ai: boolean) {
       current = s;
-      config = 'GF01 / 09 · seed ' + seed + ' · ' + quality + (ai ? ' · 双手 AI' : ' · 键盘');
+      config = 'GF01 / 09 · seed ' + seed + ' · ' + quality + (ai ? ' · 左手 AI' : ' · 键盘');
       if (!recording) return;
       const a = s.state,
         r = s.readout;

@@ -52,10 +52,10 @@ try {
       ['left', 1, 0.5], ['right', 1, -0.5],
     ]) {
       await page.locator('#yoke-panel[data-step="' + step + '"]').waitFor();
-      await page.evaluate(([s, a]) => window.setPose(s, a, false), [scale, angle]);
+      await page.evaluate(([s, a]) => window.setPose(s, a, true), [scale, angle]);
     }
     await page.locator('#scene').waitFor();
-    await page.evaluate(() => window.setPose(1, 0, false));
+    await page.evaluate(() => window.setPose(1, 0, true));
   }
   await page.locator('#toggle').click();
   await page.keyboard.press('g');
@@ -106,7 +106,7 @@ try {
                 }),
             );
           }
-          window.setPose(1, 0, false);
+          window.setPose(1, 0, true);
           if (!el('toggle').disabled) {
             warmupPauses.push({ wall: now, waitMs: now - pauseAt, reason: el('notice').textContent });
             pauseAt = undefined;
@@ -128,7 +128,7 @@ try {
               ? 0.9
               : 0;
           const deflection = pitch === 0 ? 0 : 0.08 + 0.92 * Math.abs(pitch);
-          window.setPose(Math.pow(pitch >= 0 ? 0.8 : 1.23, deflection), 0, false);
+          window.setPose(Math.pow(pitch >= 0 ? 0.8 : 1.23, deflection), 0, true);
         } else {
           key('KeyS', !airborne ? read('speed') >= 55 : read('pitch') < 7.7);
           key('KeyW', airborne && read('pitch') > 8.3);
@@ -224,7 +224,7 @@ try {
     startedBuild: process.env.SOAK_BUILD,
     date: new Date().toISOString(),
     workload: ai
-      ? 'Real worker CPU inference on hand-free synthetic video. Test fixture substitutes two-hand detections AFTER each inference; real calibration, routing, physical ticks, clocks. No physical operator.'
+      ? 'Real worker CPU inference on hand-free synthetic video. Test fixture substitutes left-hand detections AFTER each inference; real calibration, routing, physical ticks, clocks. No physical operator.'
       : 'automated keyboard only, no inference',
     hardwareInventory: 'CPU/RAM not collected; GPU as reported by the browser',
     browser: browser.version(),

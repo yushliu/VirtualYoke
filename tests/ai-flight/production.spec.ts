@@ -25,7 +25,7 @@ test('T28/T36 denied or cancelled camera keeps the simulator paused and keyboard
   await page.reload();
   await expect(page.locator('#mode-hint')).toHaveText('方向由键盘控制');
 });
-test('T32–T36 production calibration, exclusive controls, bounded adjustment, explicit resume and fallback', async ({
+test('T32–T36 production calibration, exclusive controls, independent right-hand keyboard use, explicit resume and fallback', async ({
   page,
   context,
 }) => {
@@ -46,7 +46,7 @@ test('T32–T36 production calibration, exclusive controls, bounded adjustment, 
   await expect(page.locator('#yoke-stage')).toHaveText('正在识别');
   await page.clock.runFor(900);
   await expect(panel).toHaveAttribute('data-step', 'neutral');
-  const pose = (s: number, a: number, one = false) =>
+  const pose = (s: number, a: number, one = true) =>
     page.evaluate(([s, a, one]) => Reflect.get(window, 'setPose')(s, a, one), [s, a, one]);
   for (const [scale, angle, ms] of [
     [1, 0, 4300],
@@ -68,7 +68,7 @@ test('T32–T36 production calibration, exclusive controls, bounded adjustment, 
   await expect(page.locator('#scene')).toBeVisible();
   await expect(panel).not.toHaveAttribute('data-step');
   await expect(page.locator('#guide-motion')).toBeHidden();
-  await expect(page.locator('#notice')).toContainText('双手设定完成');
+  await expect(page.locator('#notice')).toContainText('左手设定完成');
   await expect(page.locator('#toggle')).toBeDisabled();
   await pose(1, 0);
   await page.clock.runFor(450);
@@ -89,16 +89,37 @@ test('T32–T36 production calibration, exclusive controls, bounded adjustment, 
   await expect(page.locator('#elevator')).toHaveText(/9[0-9]%|100%/);
   await expect(page.locator('#rudder')).toHaveText(/4[0-5]%/);
   await expect(page.locator('#aileron')).toHaveText('0%');
-  await pose(1, 0, true);
-  await page.clock.runFor(80);
+  await pose(0.975, -0.26);
+  await page.clock.runFor(800);
+  const halfPitch = await page.locator('#elevator').innerText();
+  const halfTurn = await page.locator('#rudder').innerText();
+  expect(parseInt(halfPitch)).toBeGreaterThan(10);
+  expect(parseInt(halfPitch)).toBeLessThan(80);
+  expect(parseInt(halfTurn)).toBeGreaterThan(5);
+  expect(parseInt(halfTurn)).toBeLessThan(40);
+  await pose(0.975, -0.26, false);
+  await page.evaluate(() => Reflect.get(window, 'setRightPose')(1.25, 0.65));
+  await page.keyboard.down('b');
+  await page.clock.runFor(600);
+  await expect(page.locator('#brake')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#elevator')).toHaveText(halfPitch);
+  await expect(page.locator('#rudder')).toHaveText(halfTurn);
+  await page.keyboard.up('b');
+  await pose(0.8, -0.5, false);
+  await page.clock.runFor(400);
+  await expect(page.locator('#elevator')).toHaveText(/9[0-9]%|100%/);
+  await expect(page.locator('#rudder')).toHaveText(/4[0-5]%/);
+  await pose(0.8, -0.5, true);
   await page.keyboard.down('f');
-  await page.clock.runFor(900);
+  await page.clock.runFor(3500);
   await page.keyboard.up('f');
   await expect(page.locator('#status')).toHaveText('仿真运行中');
-  await expect(page.locator('#elevator')).toHaveText('0%');
+  await expect(page.locator('#elevator')).toHaveText(/9[0-9]%|100%/);
   const power = await page.locator('#power').textContent();
   expect(parseInt(power!)).toBeLessThan(100);
-  await page.clock.runFor(2200);
+  await pose(0.8, -0.5, false);
+  await page.evaluate(() => Reflect.get(window, 'setLeftVisible')(false));
+  await page.clock.runFor(600);
   await expect(page.locator('#status')).toHaveText('已暂停');
   const tick = await page.locator('#tick').textContent();
   await pose(0.8, -0.5);
@@ -131,14 +152,14 @@ test('full-page guide accepts a late small pull without clicking retry and can b
   await page.clock.install();
   await installSyntheticHands(page);
   await page.goto('./');
-  await page.getByRole('button', { name: '双手设定 · 启用摄像头' }).click();
+  await page.getByRole('button', { name: '左手设定 · 启用摄像头' }).click();
   const panel = page.locator('#yoke-panel'), motion = page.locator('#guide-motion');
   await expect(page.locator('#yoke-stage')).toHaveText('正在识别');
   await page.clock.runFor(1000);
   await page.evaluate(() => Reflect.get(window, 'setPose')(1, 0, false));
   await page.clock.runFor(4100);
   await expect(panel).toHaveAttribute('data-step', 'pull');
-  await expect(page.locator('#guide-title')).toHaveText('双手向胸前收');
+  await expect(page.locator('#guide-title')).toHaveText('左手向胸前收');
   const image = () => motion.evaluate((c: HTMLCanvasElement) => c.toDataURL());
   const before = await image();
   await page.clock.runFor(900);
@@ -168,7 +189,7 @@ test('full-page guide accepts a late small pull without clicking retry and can b
   await expect(page.locator('#tick')).toHaveText('0');
 });
 
-test('noisy webcam holds calibrate and the applied elevator stays steady until both hands deliberately move', async ({ page, context }) => {
+test('noisy webcam holds calibrate and the applied elevator stays steady until the left hand deliberately moves', async ({ page, context }) => {
   await context.grantPermissions(['camera']);
   await page.clock.install();
   await installSyntheticHands(page);
@@ -219,7 +240,7 @@ test('real worker continues tracking on the start page after automatic setup', a
   // Check fresh real inference replies across more than one camera watchdog interval.
   const start = await page.evaluate(() => performance.now());
   await page.waitForFunction((start) => Reflect.get(window, 'soakTiming').at(-1)?.returned > start + 5500, start);
-  await expect(page.locator('#yoke-stage')).toHaveText('双手设定完成');
+  await expect(page.locator('#yoke-stage')).toHaveText('左手设定完成');
   await expect(page.locator('#tick')).toHaveText('0');
   await page.locator('#toggle').click();
   await expect(page.locator('#status')).toHaveText('仿真运行中');

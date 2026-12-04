@@ -6,7 +6,7 @@
 
 ## 1. Goal, scope and non-goals
 
-Build a single-player, browser-based, Cessna-like fixed-wing flight simulator with an independently implemented feature set comparable to the public reference. It MUST be a useful free-flight simulator even when computer vision is unavailable. The only new major product capabilities are (1) webcam-based AI gesture recognition and mode activation and (2) a two-handed virtual flight yoke. Their calibration, tracking-loss protection and visualization are supporting capabilities, not separate game features. The live map behavior explicitly improves on the reference by staying live during flight.
+Build a single-player, browser-based, Cessna-like fixed-wing flight simulator with an independently implemented feature set comparable to the public reference. It MUST be a useful free-flight simulator even when computer vision is unavailable. The only new major product capabilities are (1) webcam-based AI gesture recognition and mode activation and (2) a left-hand virtual flight yoke. Their calibration, tracking-loss protection and visualization are supporting capabilities, not separate game features. The live map behavior explicitly improves on the reference by staying live during flight.
 
 The final demonstration is a complete manually flown airport circuit: start from rest on a straight runway, start the engine, advance throttle, steer and rotate using the AI yoke, fly a circuit, return to that runway in the original direction, touch down and stop. The demonstration is an acceptance procedure, not a compulsory mission. The application MUST NOT require artificial checkpoints, force a route, score a mission, automatically land, teleport to a waypoint, or constrain normal free flight to the airport.
 
@@ -38,8 +38,8 @@ The final demonstration is a complete manually flown airport circuit: start from
 | F18 | Menus and lifecycle | Start/new/continue/reset world, pause/resume, settings, crash screen, retry | [UI](docs/UI_AUDIO_SAVE.md) |
 | F19 | Traditional controls | Complete keyboard pitch/roll/yaw/throttle/engine/brake, map and view selection | [Gesture](docs/GESTURE_SPEC.md) |
 | A01 | AI mode activation | Preferred ON for new installation; explicit camera consent, switch OFF at any time | [Gesture](docs/GESTURE_SPEC.md) |
-| A02 | Local two-hand tracking | Webcam only, no mic, 21 landmarks per hand, reliable hand identity and preview | [Gesture](docs/GESTURE_SPEC.md) |
-| A03 | Two-handed virtual yoke | Continuous rotation for roll and steering, fore/aft push/pull for pitch, visual yoke motion | [Gesture](docs/GESTURE_SPEC.md) |
+| A02 | Local left-hand tracking | Webcam only, no mic, 21 left-hand landmarks, stable physical-left identity with either hand count, local preview | [Gesture](docs/GESTURE_SPEC.md) |
+| A03 | Left-hand virtual yoke | Continuous rotation for roll and steering, fore/aft push/pull for pitch, visual yoke motion | [Gesture](docs/GESTURE_SPEC.md) |
 | A04 | Automatic ground/air routing | AI controls all direction channels while enabled, ground steering and elevator on runway, coordinated yaw in air | [Gesture](docs/GESTURE_SPEC.md) |
 | A05 | Hybrid input ownership | Non-direction controls remain physical/clickable in both modes; no AI throttle/ignition/brake | [Gesture](docs/GESTURE_SPEC.md) |
 | A06 | Calibration and loss handling | Neutral calibration, filtering, clutch/regrip, finite grace, pause/fallback, explicit resume | [Gesture](docs/GESTURE_SPEC.md) |

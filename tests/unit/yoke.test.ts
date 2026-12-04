@@ -1,22 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { HandPair, type Detection } from '../../src/gesture/hands';
+import { LeftHandTracker, type Detection } from '../../src/gesture/hands';
 import { Calibration, YokeFilter, axes, type Pose } from '../../src/gesture/yoke';
 
 const neutral: Pose = {
   theta: 0,
-  distance: 200,
-  scaleL: 40,
-  scaleR: 42,
-  shapeL: 1,
-  shapeR: 1,
+  scale: 40,
+  shape: 1,
   confidence: 0.9,
 };
 const pose = (scale = 1, theta = 0): Pose => ({
   ...neutral,
   theta,
-  distance: 200 * scale,
-  scaleL: 40 * scale,
-  scaleR: 42 * scale,
+  scale: 40 * scale,
 });
 function hold(c: Calibration, p: Pose, start = 0) {
   c.begin();
@@ -41,8 +36,8 @@ describe('T29 physical hand identity', () => {
     points[0] = { x, y: 0.64, z: 0 };
     return { label, score: 0.95, points, world: points };
   }
-  it('accepts a relaxed two-hand grip and rejects fully open fingers', () => {
-    const pair = new HandPair();
+  it('keeps exactly the same left pose with the right hand present, moving, absent or open', () => {
+    const pair = new LeftHandTracker();
     const hands = [detection(0.75, 'Right'), detection(0.24, 'Left')];
     expect(pair.identifyLeft([hands[0]!])).toBe(true);
     const read = (bend: number) => {
@@ -57,12 +52,18 @@ describe('T29 physical hand identity', () => {
       }
       return pair.observe(hands, 640, 480, 50);
     };
-    expect(read(0.75).pose).not.toBeNull();
+    const initial = read(0.75).pose;
+    expect(initial).not.toBeNull();
+    const [left, right] = hands as [Detection, Detection];
+    expect(pair.observe([left], 640, 480, 60).pose).toEqual(initial);
+    const movingRight = { ...right, points: right.points.map(p => ({ ...p, y: p.y - 0.21 })), world: right.points };
+    expect(pair.observe([movingRight, left], 640, 480, 70).pose).toEqual(initial);
+    expect(pair.observe([movingRight], 640, 480, 80).pose).toBeNull();
     expect(read(0.58).pose).not.toBeNull();
     expect(read(0).pose).toBeNull();
   });
   it('identifies the raised wrist despite a visible second hand and a missed detection', () => {
-    const pair = new HandPair();
+    const pair = new LeftHandTracker();
     const high = detection(0.75, 'Right'), low = detection(0.24, 'Left');
     high.score = 0.63;
     high.points = high.points.map((p) => ({ ...p, y: p.y - 0.18 }));
@@ -74,7 +75,7 @@ describe('T29 physical hand identity', () => {
     expect(pair.identifyLeft([high, { ...low, label: high.label }], 400)).toBe(false);
   });
   it('keeps a visible palm when a fingertip grazes the edge but rejects a clipped wrist', () => {
-    const pair = new HandPair();
+    const pair = new LeftHandTracker();
     const left = detection(0.75, 'Right'), right = detection(0.24, 'Left');
     pair.identifyLeft([left]);
     left.points[8] = { ...left.points[8]!, y: -0.015 };
@@ -82,17 +83,17 @@ describe('T29 physical hand identity', () => {
     left.points[0] = { ...left.points[0]!, y: -0.015 };
     expect(pair.observe([left, right], 640, 480, 50).left).toBeNull();
   });
-  it('learns the physical left label and rejects duplicates, crossings, clipping and implausible jumps', () => {
-    const pair = new HandPair();
+  it('learns the physical left label and rejects ambiguous labels, clipping and implausible jumps', () => {
+    const pair = new LeftHandTracker();
     const left = detection(0.75, 'Right'),
       right = detection(0.24, 'Left');
     expect(pair.observe([left, right], 640, 480, 0).pose).toBeNull();
     expect(pair.identifyLeft([left])).toBe(true);
     const read = (hands: Detection[], t: number) => pair.observe(hands, 640, 480, t);
     const a = read([right, left], 10);
-    expect(a.left?.x).toBeLessThan(a.right!.x);
+    expect(a.detection).toBe(left);
     expect(read([left, left], 20).pose).toBeNull();
-    expect(read([left, right, right], 30).pose).toBeNull();
+    expect(read([left, right, right], 30).pose).toEqual(a.pose);
     expect(
       read(
         [
@@ -108,16 +109,15 @@ describe('T29 physical hand identity', () => {
 });
 
 describe('T30 calibration and axis isolation', () => {
-  it('retains signed ranges and rejects one-hand scale or foreshortening', () => {
+  it('retains signed ranges and uses the left palm scale and rejects foreshortening', () => {
     const p = calibrated();
     expect(axes(p, pose(0.8))?.pitch).toBeCloseTo(1);
     expect(axes(p, pose(1.22))?.pitch).toBeCloseTo(-1);
     expect(axes(p, pose(1, 0.48))).toMatchObject({ roll: -1, pitch: 0 });
     expect(axes(p, pose(0.8, -0.53))).toMatchObject({ roll: 1, pitch: 1 });
     expect(axes(p, pose(0.9))!.pitch).toBeLessThan(axes(p, pose(0.85))!.pitch);
-    expect(axes(p, { ...pose(1), scaleL: 24 })).toBeNull();
-    expect(axes(p, { ...pose(1), shapeR: 0.5 })).toBeNull();
-    expect(axes(p, { ...pose(0.78), distance: 240 })).toBeNull();
+    expect(axes(p, { ...pose(1), scale: 24 })?.pitch).toBe(1);
+    expect(axes(p, { ...pose(1), shape: 0.5 })).toBeNull();
   });
   it('does not join holds across a long loss or accept neutral jitter as pull', () => {
     const c = new Calibration();
@@ -152,9 +152,8 @@ describe('T30 calibration and axis isolation', () => {
     expect(axes(profile, pose(0.945))?.pitch).toBeCloseTo(1, 1);
     expect(axes(profile, pose(1.055))?.pitch).toBeCloseTo(-1);
     expect(axes(profile, pose(0.994))?.pitch).toBe(0);
-    expect(axes(profile, { ...pose(1), scaleR: neutral.scaleR * 0.90 })?.pitch).toBe(0);
   });
-  it('captures sparse short holds, shallow bilateral travel and small turns relative to a tilted neutral', () => {
+  it('captures sparse short holds, shallow left-hand travel and small turns relative to a tilted neutral', () => {
     const c = new Calibration();
     const tilt = 0.30;
     c.begin();
@@ -176,20 +175,18 @@ describe('T30 calibration and axis isolation', () => {
     expect(axes(c.profile!, pose(1.006, tilt + 0.018))).toMatchObject({ pitch: 0, roll: 0 });
     expect(axes(c.profile!, pose(0.976, tilt - 0.14))).toMatchObject({ pitch: 1, roll: 1 });
   });
-  it('does not combine alternating single-hand excursions into a bilateral pull', () => {
+  it('unwraps a natural neutral orientation across the angle boundary', () => {
     const c = new Calibration();
-    hold(c, neutral);
     c.begin();
-    for (let i = 0; i < 20; i++) {
-      const p = pose();
-      if (i % 2) p.scaleR *= 0.94;
-      else p.scaleL *= 0.94;
-      c.add(p, 3000 + 100 * i);
-    }
-    expect(c.step).toBe('pull');
-    expect(c.collecting).toBe(true);
+    for (let i = 0; i < 30; i++) c.add(pose(1, i % 2 ? Math.PI - 0.01 : -Math.PI + 0.01), i * 50);
+    hold(c, pose(0.8, Math.PI), 3000);
+    hold(c, pose(1.2, -Math.PI), 6000);
+    hold(c, pose(1, -Math.PI + 0.4), 9000);
+    hold(c, pose(1, Math.PI - 0.4), 12000);
+    expect(c.profile).toBeDefined();
+    expect(axes(c.profile!, pose(1, -Math.PI + 0.4))?.roll).toBeCloseTo(-1);
   });
-  it('separates modest neutral scatter from a held displacement and rejects one palm moving alone', () => {
+  it('separates modest neutral scatter from a held displacement and recognizes a held left-hand pull', () => {
     const c = new Calibration();
     c.begin();
     for (let i = 0; i < 41; i++) c.add(pose([0.978, 1, 1.022][i % 3]!), i * 50);
@@ -198,11 +195,7 @@ describe('T30 calibration and axis isolation', () => {
     expect(c.collecting).toBe(true);
     expect(c.message).toContain('目标 2%');
     c.timeout();
-    hold(c, { ...pose(1), scaleL: neutral.scaleL * 0.85 }, 6000);
-    expect(c.collecting).toBe(true);
-    expect(c.message).toContain('双手一起');
-    c.timeout();
-    hold(c, pose(0.97), 9000);
+    hold(c, pose(0.97), 6000);
     expect(c.step).toBe('push');
   });
 });

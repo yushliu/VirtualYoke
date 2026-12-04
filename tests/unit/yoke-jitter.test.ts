@@ -2,8 +2,8 @@ import { expect, it } from 'vitest';
 import { axes, Calibration, YokeFilter, YokeSignal, type Pose } from '../../src/gesture/yoke';
 
 const pose = (scale: number, theta: number): Pose => ({
-  scaleL: 40 * scale, scaleR: 42 * scale, distance: 200 * scale,
-  theta, shapeL: 1, shapeR: 1, confidence: 1,
+  scale: 40 * scale,
+  theta, shape: 1, confidence: 1,
 });
 const intervals = [35, 55, 40, 65];
 const targets = [[1, 0], [0.83, 0], [1.17, 0], [1, 0.48], [1, -0.48]] as const;
@@ -72,7 +72,7 @@ it('alternating ten-percent noise alone cannot complete the pull, and sustained 
   expect(c.step).toBe('pull');
 });
 
-it('calibrates when the two palms wobble independently at a sparse frame rate', () => {
+it('calibrates when left palm scale and tilt wobble independently at a sparse frame rate', () => {
   const c = new Calibration();
   let time = 0;
   for (const [scale, angle] of targets) {
@@ -80,9 +80,7 @@ it('calibrates when the two palms wobble independently at a sparse frame rate', 
     for (let i = 0; c.collecting && i < 60; i++) {
       const a = [1, -1, 0.65, -0.65][i % 4]!, b = [-0.65, 1, -1, 0.65][i % 4]!;
       const p = pose(scale, angle + 0.05 * b);
-      p.scaleL *= 1 + 0.10 * a;
-      p.scaleR *= 1 + 0.10 * b;
-      p.distance *= 1 - 0.07 * a;
+      p.scale *= 1 + 0.10 * a;
       c.add(p, time);
       time += 200;
     }
@@ -102,7 +100,7 @@ it('never bridges invalid current observations or a different calibration with a
   signal.update(profile, pose(0.83, 0.48), 0);
   expect(signal.update(profile, null, 50)).toBeNull();
   expect(signal.update(profile, pose(1, 0), 100)).toMatchObject({ pitch: 0, roll: 0 });
-  expect(signal.update(profile, { ...pose(1, 0), shapeL: 0.1 }, 150)).toBeNull();
+  expect(signal.update(profile, { ...pose(1, 0), shape: 0.1 }, 150)).toBeNull();
   expect(signal.update(profile, pose(0.83, 0.48), 110)).toBeNull();
   expect(signal.update(profile, pose(1, 0), 500)).toMatchObject({ pitch: 0, roll: 0 });
   expect(signal.update({ ...profile }, pose(1.17, -0.48), 550)!.pitch).toBeCloseTo(-1);

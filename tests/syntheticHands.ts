@@ -4,24 +4,29 @@ export async function installSyntheticHands(page: Page, keepRealInference = fals
     let scaleCenter = 1,
       angleCenter = 0,
       scaleJitter = 0, angleJitter = 0, frame = 0,
-      single = true;
+      single = true, leftVisible = true, rightScale = 1, rightAngle = 0;
     Object.assign(window, {
+      setLeftVisible: (visible: boolean) => { leftVisible = visible; },
+      setRightPose: (scale: number, angle: number) => { rightScale = scale; rightAngle = angle; },
       setPose: (s: number, a: number, one: boolean) => {
         scaleCenter = s;
         angleCenter = a;
         single = one;
+        leftVisible = true;
       },
     });
     Object.assign(window, { setJitter: (scale: number, angle: number) => {
       scaleJitter = scale; angleJitter = angle;
     } });
     const hand = (side: number, scale: number, angle: number) => {
-      const x = 0.5 + side * 0.19 * scale * Math.cos(angle),
-        y = 0.5 - side * 0.19 * (640 / 480) * scale * Math.sin(angle);
+      // Rotate each landmark in pilot-view pixels, then project to the unmirrored camera.
+      const cx = 320 + side * 120, cy = 240;
       const points = Array.from({ length: 21 }, (_, i) => {
-        const j = i ? Math.floor((i - 1) / 4) : 2,
-          k = i ? (i - 1) % 4 : 0;
-        return { x: 1 - (x + (j - 2) * 0.021 * scale), y: y + (i ? -0.02 * k : 0.09) * scale, z: 0 };
+        const j = Math.floor((i - 1) / 4), k = (i - 1) % 4;
+        const dx = i ? (j - 2.5) * 13 : 0, dy = i ? 43 + 10 * k : 0;
+        const x = cx + scale * (dx * Math.cos(angle) - dy * Math.sin(angle));
+        const y = cy + scale * (dx * Math.sin(angle) + dy * Math.cos(angle));
+        return { x: 1 - x / 640, y: 1 - y / 480, z: 0 };
       });
       const world = points.map((p) => ({ ...p }));
       for (const mcp of [5, 9, 13, 17]) {
@@ -34,7 +39,7 @@ export async function installSyntheticHands(page: Page, keepRealInference = fals
     const fixtureHands = () => {
       const noise = [1, -1, 0.65, -0.65][frame++ % 4]!;
       const scale = scaleCenter * (1 + scaleJitter * noise), angle = angleCenter + angleJitter * noise;
-      return single ? [hand(-1, scale, angle)] : [hand(1, scale, angle), hand(-1, scale, angle)];
+      return [...(single ? [] : [hand(1, rightScale, rightAngle)]), ...(leftVisible ? [hand(-1, scale, angle)] : [])];
     };
     if (keepWorker) {
       // Preserve the actual WASM workload and original capture timestamps. Only the

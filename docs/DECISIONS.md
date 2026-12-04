@@ -9,9 +9,9 @@ Revision 1.0. Confirmed product decisions reflect the discussion; engineering de
 | D01 | Independent rebuild; reference only for feature behavior | No explicit reference license observed; avoid code/asset reuse |
 | D02 | Preserve full baseline capability, including 256 × 256 km world, LOD, both views, analog instruments, live map, procedural audio, save/restore | User corrected earlier reduction to small arena; baseline must be standalone useful |
 | D03 | Free flight; same-runway circuit is final demo/acceptance, not compulsory mission | User's demo target is a way to demonstrate capability, not restrict all flights |
-| D04 | Desktop webcam, local browser, two-handed Virtual Yoke | User chose scheme A; no phone/VR needed |
+| D04 | Desktop webcam, local browser, left-hand Virtual Yoke | Owner requested a free right hand for physical controls |
 | D05 | AI mode preferred ON, user can turn OFF; AI direction in ground and air automatically | User confirmed full direction recognition after AI enabled; keyboard fallback |
-| D06 | Traditional physical controls for throttle, ignition and brake; AI not required for these | Both hands normally operate yoke; retain conventional interaction |
+| D06 | Traditional physical controls for throttle, ignition and brake; AI not required for these | The right hand is free for keyboard and clickable controls |
 | D07 | AI yoke rotation handles ground steering, airborne roll; pull/push handles pitch; coordinated yaw assistance in AI | Continuous consistent direction control without pedals |
 | D08 | Actual live world map, not a static route sketch or mandatory paused map | User explicitly wants real-time map; original paused map behavior adjusted |
 
@@ -23,8 +23,8 @@ Revision 1.0. Confirmed product decisions reflect the discussion; engineering de
 | E02 | Fictional GF01, runway 09/27, 1,200×35 m, field elevation 50 m, one original Cessna-like high-wing trainer | Tune runway/aircraft together after simulated takeoff/landing tests |
 | E03 | Actual 256 km world with seed regeneration, bounded LOD, Low/Medium/High | Profile chunk budgets and draw distance; do not reduce world size without approval |
 | E04 | Reference keys W/S, A/D, Q/E, R/F, B, G, M, P, 1/2; V AI switch, Esc pause | Reference README explicitly states W down/S up; use this despite less-specific/contrary build-plan wording. Check browser focus and accessibility |
-| E05 | AI model via MediaPipe Hand Landmarker, 2 hands, CPU/GPU worker feasibility, monocular projected scale proxy for push/pull | Highest-risk feasibility gate; no absolute metric depth claim. Ask user before any alternate gesture mapping |
-| E06 | 120 ms hold, neutral by 350 ms, ordinary 500 ms pause; one-hand + physical adjustment ≤3 s, explicit resume | Human tests; tune with evidence and approval if behavioral boundary changes |
+| E05 | AI model via MediaPipe Hand Landmarker, up to 2 detections, physical left drives axes, CPU/GPU worker feasibility, monocular projected scale proxy for push/pull | Highest-risk feasibility gate; no absolute metric depth claim. Ask user before any alternate gesture mapping |
+| E06 | 120 ms hold, neutral by 350 ms, pause after 500 ms of left-hand loss, explicit resume | Human tests; tune with evidence and approval if behavioral boundary changes |
 | E07 | Default AI *preference* only; actual mode waits for permission/neutral/calibration; respect saved OFF | Browser camera privacy; no auto-engage or silent fallback in air |
 | E08 | Live compact/expanded map, pan/zoom/follow; manual pause only | Test full-screen map input focus and tracking loss; not real geographic map |
 | E09 | Simplified force and rate/torque model, forgiving stall and coordinated yaw, no altitude/heading hold | Tune aerodynamics and contact with headless and keyboard tests; log actual config |
@@ -56,9 +56,13 @@ The owner requested the integrated simulator and chose to receive the local buil
 
 操作者指出手部身份识别正常，但手和镜头之间的采样可有约 5%–10% 抖动，且模拟器输出过于敏感。本次把稳定性的判定移到采样窗口的中心，并在方向量归一化前估计持续运动。推拉与转动的基础目标仍为 2% 和 7°。飞行和诊断页共享同一状态估计，飞行跟踪中断沿用原失效期限。[校准与输出回归](../tests/unit/yoke-jitter.test.ts)
 
+## 左手操纵、右手按键 · 2026-12-03
+
+按操作者要求，单手与双手入镜共用同一套左手方向输入。全屏设定识别并锁定举起的左手，之后从左手腕到指根的角度提取转向，从左掌相对中立位置的投影大小提取推拉。右手可以一直操作油门、点火或刹车。原型的双掌连线、双掌深度一致性和单手按键三秒宽限由此替换。实际左手追踪丢失后仍按 120 / 350 / 500 ms 保持、回中和暂停。原双手真人结果仅代表原型。[现行手势规格](GESTURE_SPEC.md)
+
 ## Release blockers / open questions
 
 - Fore/aft hand motion depth proxy has not been validated on the user's webcam. If foreshortening, grip occlusion or scale variation makes pitch unreliable, discuss alternate mapping or sensor choice with the user before implementation changes.
-- Exact flight coefficients, crash/landing envelope, LOD budgets, physical adjustment grace and real-world performance need empirical tuning. Proposed values are not test results.
+- Exact flight coefficients, crash/landing envelope, LOD budgets, left-hand reacquisition and real-world performance need empirical tuning. Proposed values are not test results.
 - The reference's public files were reviewed, not fully trial-flown; feature inventory covers documented capabilities. If additional actually observable baseline behavior is discovered, document requirement delta rather than copy code.
 - Final distribution license and permission to bundle selected model files remain to be verified. No original reference files included. Static deployment is intended, not performed by this package.

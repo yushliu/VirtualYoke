@@ -98,8 +98,8 @@ export function mountWorkbench(): () => void {
     },
     mark: log.mark,
     complete() {
-      notice('双手设定完成，请回到中立位后开始或继续飞行。');
-      log.mark('双手校准完成');
+      notice('左手设定完成，请回到中立位后开始或继续飞行。');
+      log.mark('左手校准完成');
     },
   });
   function switchMode(ai: boolean) {
@@ -117,7 +117,7 @@ export function mountWorkbench(): () => void {
     }
     settings.preferredMode = ai ? 'ai' : 'keyboard';
     storeSettings();
-    log.mark(ai ? '方向控制切换为双手 AI' : '方向控制切换为键盘');
+    log.mark(ai ? '方向控制切换为左手 AI' : '方向控制切换为键盘');
     refresh();
     wake();
   }
@@ -358,13 +358,13 @@ export function mountWorkbench(): () => void {
     el('save').hidden = !flightStarted || !session.paused || s.crashed;
     audio.update(session.current, session.paused, settings.volume, settings.mute);
     log.update(session.current, world.seed, settings.quality, yoke.selected);
-    show('flight-mode', yoke.selected ? '双手 AI' : '键盘飞行');
+    show('flight-mode', yoke.selected ? '左手 AI' : '键盘飞行');
     show(
       'mode-hint',
       yoke.selected
-        ? '方向由双手控制 · R/F 油门 · G 点火 · B 刹车'
+        ? '方向由左手控制 · R/F 油门 · G 点火 · B 刹车'
         : settings.preferredMode === 'ai'
-          ? '首选双手。也可直接开始键盘飞行。'
+          ? '首选左手。也可直接开始键盘飞行。'
           : '方向由键盘控制',
     );
     show('tick', String(s.tick));
@@ -544,7 +544,6 @@ export function mountWorkbench(): () => void {
   engine.addEventListener(
     'click',
     () => {
-      physical();
       session.input.enqueue({ type: 'toggleEngine' });
     },
     options,
@@ -552,21 +551,16 @@ export function mountWorkbench(): () => void {
   slider.addEventListener(
     'input',
     () => {
-      physical();
       session.input.enqueue({ type: 'setThrottle', value: Number(slider.value) / 100 });
     },
     options,
   );
-  function physical() {
-    yoke.tracking.physical(performance.now());
-  }
   function hold(button: HTMLButtonElement, apply: (down: boolean) => void) {
     button.addEventListener(
       'pointerdown',
       (e) => {
         if (e.button === 0) {
           button.setPointerCapture(e.pointerId);
-          physical();
           apply(true);
         }
       },
@@ -579,7 +573,6 @@ export function mountWorkbench(): () => void {
       (e) => {
         if (e.code === 'Space' || e.code === 'Enter') {
           e.preventDefault();
-          physical();
           apply(true);
         }
       },
@@ -634,13 +627,12 @@ export function mountWorkbench(): () => void {
         if (directions.has(e.code)) {
           if (yoke.selected) return;
           directionDown.add(e.code);
-        } else if (!e.repeat && !session.paused) physical();
+        }
         if (!session.paused && !e.repeat) session.input.key(e.code, true);
         return;
       }
       if (e.repeat) return;
       if (e.code === 'KeyG' && !session.paused) {
-        physical();
         session.input.enqueue({ type: 'toggleEngine' });
       } else if (e.code === 'KeyV') switchMode(!yoke.selected);
       else if (e.code === 'Digit1' || e.code === 'Digit2') setView(e.code === 'Digit1' ? 'cockpit' : 'chase');

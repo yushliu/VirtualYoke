@@ -12,14 +12,14 @@ export const labels = [
 ] as const;
 export type Label = (typeof labels)[number];
 export const instructions: Record<Label, string> = {
-  neutral: '双手水平握持，保持中立',
+  neutral: '左手自然轻握，保持中立',
   left: '只向左转动',
   right: '只向右转动',
   pull: '只向身体拉回',
   push: '只向摄像头前推',
   combined: '向右转动，同时向身体拉回',
-  release: '双手入镜，张开手指',
-  regrip: '重新握持，回到水平中立位',
+  release: '左手入镜，张开手指',
+  regrip: '重新握持，回到设定的中立位',
 };
 export interface Reading {
   t: number;

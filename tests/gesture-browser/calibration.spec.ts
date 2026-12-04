@@ -16,7 +16,7 @@ test('T29–T31 left-hand identification, mirror display, calibration failure an
   await page.clock.runFor(2300);
   await expect(page.locator('#collect')).toBeEnabled();
   const pose = async (scale: number, angle: number) =>
-    page.evaluate(([s, a]) => Reflect.get(window, 'setPose')(s, a, false), [scale, angle]);
+    page.evaluate(([s, a]) => Reflect.get(window, 'setPose')(s, a, true), [scale, angle]);
   const capture = async (s: number, a: number, ms: number) => {
     await pose(s, a);
     await page.locator('#collect').click();

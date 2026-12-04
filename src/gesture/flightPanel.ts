@@ -1,4 +1,4 @@
-import { HandPair } from './hands';
+import { LeftHandTracker } from './hands';
 import { Calibration, YokeSignal } from './yoke';
 import { drawHands } from './preview';
 import { guideCopy, guideSteps, motionGuide, type GuideStep } from './motionGuide';
@@ -33,7 +33,7 @@ export function flightPanel(signal: AbortSignal, hooks: Hooks) {
   const handInput = new YokeSignal();
   let selected = false, setup = false, online = false, readyModel = false;
   let step: GuideStep | null = null, prepareUntil = 0, retryAt = 0;
-  let pair = new HandPair(), cal = new Calibration(), format = '', previousState = '';
+  let tracker = new LeftHandTracker(), cal = new Calibration(), format = '', previousState = '';
   function status(text: string) {
     if (message.textContent !== text) message.textContent = text;
   }
@@ -42,7 +42,7 @@ export function flightPanel(signal: AbortSignal, hooks: Hooks) {
   }
   function clear() {
     tracking.paused();
-    pair = new HandPair();
+    tracker = new LeftHandTracker();
     cal = new Calibration();
     prepareUntil = retryAt = 0;
     format = previousState = '';
@@ -51,7 +51,7 @@ export function flightPanel(signal: AbortSignal, hooks: Hooks) {
   function display() {
     home.classList.toggle('in-yoke-setup', setup);
     panel.hidden = !selected;
-    enable.textContent = selected ? '重新设定双手' : '双手设定 · 启用摄像头';
+    enable.textContent = selected ? '重新设定左手' : '左手设定 · 启用摄像头';
     off.textContent = setup ? '取消设定，返回' : '关闭摄像头，切到键盘';
     retry.hidden = !setup || (online && (!readyModel || step === 'identify' || prepareUntil > 0 || retryAt > 0));
     retry.textContent = online ? '重采这一步' : '重试摄像头';
@@ -99,10 +99,10 @@ export function flightPanel(signal: AbortSignal, hooks: Hooks) {
     if (tracking.active && out.state !== previousState) {
       previousState = out.state;
       const names: Record<string, string> = {
-        ENGAGED: '双手控制中', GRACE: '追踪中断，方向回中',
-        ADJUSTING: '单手调节物理控制', TRACKING_PAUSED: '追踪暂停',
+        ENGAGED: '左手控制中', GRACE: '追踪中断，方向回中',
+        TRACKING_PAUSED: '追踪暂停',
       };
-      phase('双手操纵盘');
+      phase('左手操纵盘');
       status(names[out.state] ?? out.state);
       hooks.mark(message.textContent!);
     }
@@ -138,9 +138,8 @@ export function flightPanel(signal: AbortSignal, hooks: Hooks) {
     if (overlay.width !== width || overlay.height !== height) {
       overlay.width = width; overlay.height = height;
     }
-    drawHands(ctx, s.hands, width, height);
     if (setup && step === 'identify') {
-      if (pair.identifyLeft(s.hands, s.timestamp)) prepare('neutral', now);
+      if (tracker.identifyLeft(s.hands, s.timestamp)) prepare('neutral', now);
       else status(s.hands.length > 1 ? '让左手明显高于右手，稍作停留。' : '请举起左手，手掌朝向镜头。');
     } else if (setup && prepareUntil && s.timestamp >= prepareUntil) {
       prepareUntil = 0;
@@ -148,7 +147,8 @@ export function flightPanel(signal: AbortSignal, hooks: Hooks) {
       cal.begin();
       phase('正在采集');
     }
-    const obs = pair.observe(s.hands, width, height, s.timestamp);
+    const obs = tracker.observe(s.hands, width, height, s.timestamp);
+    drawHands(ctx, step === 'identify' ? s.hands : obs.detection ? [obs.detection] : [], width, height);
     if (cal.collecting) {
       cal.add(obs.pose, s.timestamp, obs.reason);
       status(cal.message);
@@ -156,7 +156,7 @@ export function flightPanel(signal: AbortSignal, hooks: Hooks) {
         if (cal.step) prepare(cal.step, now);
         else {
           setup = false; step = null; retryAt = 0;
-          phase('双手设定完成');
+          phase('左手设定完成');
           display();
           enable.focus({ preventScroll: true });
           hooks.complete();
@@ -164,10 +164,10 @@ export function flightPanel(signal: AbortSignal, hooks: Hooks) {
       }
     }
     const raw = handInput.update(cal.profile, obs.pose, s.timestamp);
-    tracking.sample(raw, Number(!!obs.left) + Number(!!obs.right), s.timestamp);
+    tracking.sample(raw, s.timestamp);
     hooks.sample(!!raw, now, tracking.active && tracking.poll(now).state === 'ENGAGED');
     if (cal.profile && !tracking.active)
-      status(tracking.ready(now) ? '双手就绪，点击开始或继续。' : '请双手回到水平中立位，保持至少 0.3 秒。');
+      status(tracking.ready(now) ? '左手就绪，点击开始或继续。' : '请左手回到设定的中立位，保持至少 0.3 秒。');
     hooks.wake();
   }
   function openSetup() {
@@ -177,7 +177,7 @@ export function flightPanel(signal: AbortSignal, hooks: Hooks) {
     guide('identify');
     window.scrollTo(0, 0);
     title.focus({ preventScroll: true });
-    suspend('双手设定中，飞行已暂停');
+    suspend('左手设定中，飞行已暂停');
     void camera.start();
   }
   retry.addEventListener('click', () => {

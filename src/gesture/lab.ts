@@ -1,6 +1,6 @@
 import { drawHands } from './preview';
 import { Camera, type Sample } from '../vision/camera';
-import { HandPair, type Detection } from './hands';
+import { LeftHandTracker, type Detection } from './hands';
 import { Calibration, YokeFilter, YokeSignal, axes, median } from './yoke';
 import { instructions, labels, measureTrial, summarize, type Reading, type Trial } from './trials';
 
@@ -26,7 +26,7 @@ const mirror = element<HTMLInputElement>('mirror'),
 const output = element<HTMLTextAreaElement>('output');
 const names = { neutral: '中立', pull: '后拉', push: '前推', left: '左转', right: '右转' };
 const handInput = new YokeSignal();
-let pair = new HandPair(),
+let tracker = new LeftHandTracker(),
   cal = new Calibration(),
   filter = new YokeFilter();
 let on = false,
@@ -119,8 +119,8 @@ function sample(s: Sample) {
   width = video.videoWidth;
   height = video.videoHeight;
   frameRate = (video.srcObject as MediaStream)?.getVideoTracks()[0]?.getSettings().frameRate;
-  draw(s.hands);
-  const obs = pair.observe(s.hands, width, height, s.timestamp);
+  const obs = tracker.observe(s.hands, width, height, s.timestamp);
+  draw(!identified ? s.hands : obs.detection ? [obs.detection] : []);
   if (cal.collecting) {
     cal.add(obs.pose, s.timestamp, obs.reason);
     progress.textContent = cal.message;
@@ -140,16 +140,16 @@ function sample(s: Sample) {
   const filtered = filter.update(stabilized, s.timestamp);
   readout.textContent = [
     '帧 ' + s.seq + ' · ' + s.timestamp.toFixed(0) + ' ms · ' + width + ' × ' + height,
-    '握持分数  左 ' + fmt(obs.left?.grip) + '  右 ' + fmt(obs.right?.grip),
+    '左手握持分数  ' + fmt(obs.left?.grip),
     '滚转  原始 ' + fmt(raw?.roll) + '  滤波 ' + fmt(filtered.roll),
     '俯仰  原始 ' + fmt(raw?.pitch) + '  滤波 ' + fmt(filtered.pitch),
-    '深度一致性 ' + fmt(raw?.quality) + '  ' + (cal.profile ? filter.state : 'CALIBRATING'),
-    obs.reason || (cal.profile && !raw ? '朝向或两手行程不一致' : '双手有效'),
+    '掌形一致性 ' + fmt(raw?.quality) + '  ' + (cal.profile ? filter.state : 'CALIBRATING'),
+    obs.reason || (cal.profile && !raw ? '左手掌朝向偏离中立位' : '左手有效'),
   ].join('\n');
   if (trialStart) {
     const elapsed = s.timestamp - trialStart;
     if (labels[index] === 'regrip') {
-      if (elapsed >= 0 && elapsed < prepareMs && obs.left && obs.right && !obs.pose) releaseSeen = true;
+      if (elapsed >= 0 && elapsed < prepareMs && obs.left && !obs.pose) releaseSeen = true;
       if (releaseSeen && recovery === null && elapsed >= prepareMs && filter.state === 'ENGAGED')
         recovery = elapsed - prepareMs;
     }
@@ -167,7 +167,7 @@ function sample(s: Sample) {
     if (elapsed >= prepareMs + halfMs + settleMs && elapsed < trialMs + halfMs)
       windowReadings.push({
         t: s.timestamp,
-        visible: !!(obs.left && obs.right),
+        visible: !!obs.left,
         grip: !!obs.pose,
         engaged: filter.state === 'ENGAGED',
         axes: raw ? filtered : null,
@@ -181,7 +181,7 @@ function tick() {
   const now = performance.now();
   if (identifyAt && now >= identifyAt) {
     identifyAt = 0;
-    identified = !!latest && now - latest.timestamp < 250 && pair.identifyLeft(latest.hands);
+    identified = !!latest && now - latest.timestamp < 250 && tracker.identifyLeft(latest.hands);
     if (identified) nextPrompt();
     else prompt.textContent = '未能确认。举起左手，放低右手后重试。';
     buttons();
@@ -198,7 +198,7 @@ function tick() {
   }
   if (latest && now - latest.timestamp > 350) {
     filter.update(null, now);
-    readout.textContent = '等待新画面 · 双手信号过期';
+    readout.textContent = '等待新画面 · 左手信号过期';
     ctx.clearRect(0, 0, width, height);
   }
   if (trialStart) {
@@ -236,7 +236,7 @@ function tick() {
       const prep = elapsed < prepareMs;
       const text = prep
         ? label === 'regrip'
-          ? '张开双手，准备重新握持'
+          ? '张开左手，准备重新握持'
           : '回到中立握持'
         : elapsed < prepareMs + halfMs
           ? instructions[label] + '至一半行程，保持'
@@ -273,7 +273,7 @@ function summary() {
   };
 }
 function fresh() {
-  pair = new HandPair();
+  tracker = new LeftHandTracker();
   cal = new Calibration();
   filter = new YokeFilter();
   identified = false;

@@ -12,6 +12,7 @@ export interface Detection {
   world: Point[];
 }
 interface Palm {
+  theta: number;
   x: number;
   y: number;
   scale: number;
@@ -40,6 +41,11 @@ function palm(hand: Detection, width: number, height: number): Palm | null {
   const d = (a: number, b: number) => Math.hypot(pt[a]!.x - pt[b]!.x, pt[a]!.y - pt[b]!.y);
   const scale = median([d(0, 5), d(0, 9), d(0, 13), d(0, 17), d(5, 17)]);
   if (scale < Math.max(9, height * 0.027) || d(0, 9) < 1 || d(5, 17) < 1) return null;
+  // Wrist-to-knuckles orientation in mirrored, aspect-correct pilot coordinates.
+  const knuckles = [5, 9, 13, 17];
+  const dx = knuckles.reduce((sum, i) => sum + pt[i]!.x - pt[0]!.x, 0) / knuckles.length;
+  const dy = knuckles.reduce((sum, i) => sum + pt[i]!.y - pt[0]!.y, 0) / knuckles.length;
+  if (Math.hypot(dx, dy) < 0.4 * scale) return null;
   // PIP bend in the per-hand 3D frame, independent of palm size/rotation.
   const bends = [5, 9, 13, 17].map((i) => {
     const a = hand.world[i]!,
@@ -57,6 +63,7 @@ function palm(hand: Detection, width: number, height: number): Palm | null {
     return Math.min(1, Math.max(0, (bend - 0.28) / 1.0));
   });
   return {
+    theta: Math.atan2(-dx, dy),
     x: median(palmIds.map((i) => pt[i]!.x)),
     y: median(palmIds.map((i) => pt[i]!.y)),
     scale,
@@ -66,9 +73,9 @@ function palm(hand: Detection, width: number, height: number): Palm | null {
   };
 }
 
-export class HandPair {
+export class LeftHandTracker {
   private leftLabel = '';
-  private previous: { left: Palm; right: Palm; t: number } | undefined;
+  private previous: { left: Palm; t: number } | undefined;
 
   private candidate = '';
   private since = 0;
@@ -112,44 +119,21 @@ export class HandPair {
   }
 
   observe(hands: Detection[], width: number, height: number, t: number) {
-    let left: Palm | null = null,
-      right: Palm | null = null,
-      pose: Pose | null = null;
-    let reason = '';
-    if (!this.leftLabel) reason = '请举起左手，让右手保持低一些';
-    else if (hands.length > 2 || new Set(hands.map((h) => h.label)).size !== hands.length)
-      reason = '手部身份有歧义';
+    const candidates = hands.filter((h) => h.label === this.leftLabel);
+    const detection = candidates.length === 1 ? candidates[0]! : null;
+    const left = detection ? palm(detection, width, height) : null;
+    let pose: Pose | null = null, reason = '';
+    if (!this.leftLabel) reason = '请举起左手';
+    else if (candidates.length > 1) reason = '左手身份有歧义';
+    else if (!left) reason = '请让左手的手腕和指根都在画面里';
+    else if (this.previous && t - this.previous.t < 200 &&
+      Math.hypot(left.x - this.previous.left.x, left.y - this.previous.left.y) > width * 0.17)
+      reason = '左手位置跳变';
     else {
-      for (const h of hands) {
-        if (h.label === this.leftLabel) left = palm(h, width, height);
-        else if (h.label === 'Left' || h.label === 'Right') right = palm(h, width, height);
-      }
-      if (!left || !right) reason = '请让两只手的手掌都在画面里';
-      else {
-        const dx = right.x - left.x,
-          dy = right.y - left.y,
-          distance = Math.hypot(dx, dy);
-        const last = this.previous;
-        const jump = (a: Palm, b: Palm) => Math.hypot(a.x - b.x, a.y - b.y) > width * 0.17;
-        if (dx <= 0 || distance < 1.45 * Math.max(left.scale, right.scale)) reason = '双手交叉或间距不足';
-        else if (last && t - last.t < 200 && (jump(left, last.left) || jump(right, last.right)))
-          reason = '手部位置跳变';
-        else {
-          this.previous = { left, right, t };
-          if (Math.min(left.grip, right.grip) < 0.25) reason = '请像握住方向盘一样，轻轻弯曲两手的手指';
-          else
-            pose = {
-              theta: Math.atan2(dy, dx),
-              distance,
-              scaleL: left.scale,
-              scaleR: right.scale,
-              shapeL: left.shape,
-              shapeR: right.shape,
-              confidence: Math.min(left.score, right.score, left.grip, right.grip),
-            };
-        }
-      }
+      this.previous = { left, t };
+      if (left.grip < 0.25) reason = '请轻轻弯曲左手手指';
+      else pose = { theta: left.theta, scale: left.scale, shape: left.shape, confidence: Math.min(left.score, left.grip) };
     }
-    return { left, right, pose, reason };
+    return { left, pose, reason, detection };
   }
 }
