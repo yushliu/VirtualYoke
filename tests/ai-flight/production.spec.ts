@@ -120,22 +120,31 @@ test('T32–T36 production calibration, exclusive controls, independent right-ha
   await expect(page.locator('#elevator')).toHaveText(/9[0-9]%|100%/);
   const power = await page.locator('#power').textContent();
   expect(parseInt(power!)).toBeLessThan(100);
-  await pose(0.2, -0.5, false);
-  await page.evaluate(() => Reflect.get(window, 'setLeftVisible')(false));
-  await page.clock.runFor(600);
-  await expect(page.locator('#status')).toHaveText('已暂停');
-  const tick = await page.locator('#tick').textContent();
-  await pose(0.2, -0.5);
-  await page.clock.runFor(500);
-  await page.keyboard.press('p');
-  await expect(page.locator('#tick')).toHaveText(tick!);
-  await pose(0, 0);
-  await page.clock.runFor(500);
-  await expect(page.locator('#toggle')).toBeEnabled();
-  await expect(page.locator('#tick')).toHaveText(tick!);
-  await page.locator('#toggle').click();
-  await page.clock.runFor(200);
-  await expect(page.locator('#tick')).not.toHaveText(tick!);
+  for (const [absence, leftOnly] of [[800, false], [6200, true], [1100, false]] as const) {
+    // Cover both an empty picture and the right hand remaining alone.
+    await pose(0.2, -0.5, leftOnly);
+    await page.evaluate(() => Reflect.get(window, 'setLeftVisible')(false));
+    const tick = Number(await page.locator('#tick').textContent());
+    await page.clock.runFor(absence);
+    await expect(page.locator('#status')).toHaveText('仿真运行中');
+    expect(Number(await page.locator('#tick').textContent())).toBeGreaterThan(tick + 20);
+    await expect(page.locator('#yoke-message')).toContainText('飞行继续');
+    await expect(page.locator('#elevator')).toHaveText('0%');
+    await expect(page.locator('#rudder')).toHaveText('0%');
+    await expect(page.locator('#power')).toHaveText(power!);
+    await page.keyboard.down('b');
+    await page.clock.runFor(100);
+    await expect(page.locator('#brake')).toHaveAttribute('aria-pressed', 'true');
+    await page.keyboard.up('b');
+    await pose(-0.08, 0);
+    await page.clock.runFor(800);
+    await expect(page.locator('#yoke-message')).toHaveText('左手控制中');
+    await expect(page.locator('#elevator')).toHaveText('0%');
+    await pose(0.06, -0.45);
+    await page.clock.runFor(600);
+    expect(parseInt(await page.locator('#elevator').innerText())).toBeGreaterThan(50);
+    expect(parseInt(await page.locator('#rudder').innerText())).toBeGreaterThan(15);
+  }
   await page
     .locator('video')
     .evaluate((v) =>
@@ -187,6 +196,8 @@ test('starts and resumes at different screen positions using tilt and the curren
   expect(parseInt(await page.locator('#rudder').innerText())).toBeLessThan(-5);
   await page.evaluate(() => Reflect.get(window, 'setLeftVisible')(false));
   await page.clock.runFor(650);
+  await expect(page.locator('#status')).toHaveText('仿真运行中');
+  await toggle.click();
   await expect(page.locator('#status')).toHaveText('已暂停');
   await pose(-0.20, -0.45, -0.10);
   await page.clock.runFor(650);

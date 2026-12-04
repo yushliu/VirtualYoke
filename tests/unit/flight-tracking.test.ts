@@ -8,22 +8,28 @@ function engaged() {
   for (let ms = 330; ms <= 600; ms += 30) t.sample({ roll: 1, pitch: -1 }, ms);
   return t;
 }
-it('T34 loss holds 120 ms, fades by 350 ms and pauses at 500 ms even without new frames', () => {
+it('T34 loss holds 120 ms, fades by 350 ms and stays neutral indefinitely without new frames', () => {
   const t = engaged(),
     full = t.poll(600).roll;
   expect(full).toBeGreaterThan(0.8);
   t.sample(null, 630);
   expect(t.poll(720).roll).toBe(full);
   expect(t.poll(835).roll).toBeCloseTo(full / 2);
-  expect(t.poll(950)).toMatchObject({ roll: 0, pitch: 0, pause: false });
-  expect(t.poll(1099).pause).toBe(false);
-  expect(t.poll(1100).pause).toBe(true);
+  for (const time of [950, 1100, 5600, 60600]) {
+    expect(t.poll(time)).toMatchObject({ roll: 0, pitch: 0, gain: 0, state: 'WAITING_FOR_HAND', stamp: -Infinity });
+    expect(t.active).toBe(true);
+  }
+  // Even the pre-loss command cannot take over immediately after a long absence.
+  t.sample({ roll: 1, pitch: -1 }, 60630);
+  expect(t.poll(60630).gain).toBe(0);
+  for (let ms = 60660; ms <= 60960; ms += 30) t.sample(neutral, ms);
+  expect(t.poll(60960)).toMatchObject({ state: 'ENGAGED', pitch: 0, roll: 0 });
 });
 it('T35 keeps a continuously tracked left hand engaged beyond three seconds', () => {
   const t = engaged();
   for (let ms = 630; ms <= 6600; ms += 30) {
     t.sample({ roll: 1, pitch: -1 }, ms);
-    expect(t.poll(ms)).toMatchObject({ state: 'ENGAGED', pause: false });
+    expect(t.poll(ms)).toMatchObject({ state: 'ENGAGED', gain: 1 });
   }
 });
 it('T35 blends a plausible brief left-hand regrip', () => {
@@ -42,10 +48,10 @@ it('T31/T34 distinguishes inference delivery latency from lost acquisition frame
   // Returned at 745 ms, acquired at 700 ms: 100 ms between two valid exposures.
   t.sample({ roll: 0.5, pitch: -0.2 }, 700);
   expect(t.poll(745).state).toBe('ENGAGED');
-  expect(t.poll(1200).pause).toBe(true);
+  expect(t.poll(1200).state).toBe('WAITING_FOR_HAND');
 });
 
-it('T34 a fresh matching pose returning at 250 ms can finish confirmation before the 500 ms deadline', () => {
+it('T34 a fresh matching pose returning at 250 ms can complete brief regrip confirmation', () => {
   const t = engaged();
   t.poll(790);
   for (const ms of [850, 900, 950]) t.sample({ roll: 1, pitch: -1 }, ms);
@@ -55,10 +61,10 @@ it('T34 a fresh matching pose returning at 250 ms can finish confirmation before
   expect(result.roll).toBeLessThanOrEqual(0.2);
 });
 
-it('T36 requires explicit start after a left-hand loss', () => {
+it('T36 a manual pause while the hand is absent still requires explicit start', () => {
   const t = engaged();
   for (let ms = 630; ms <= 1200; ms += 30) t.sample(null, ms);
-  expect(t.poll(1200).pause).toBe(true);
+  expect(t.poll(1200).state).toBe('WAITING_FOR_HAND');
   t.paused();
   for (let ms = 1600; ms < 2000; ms += 25) t.sample({ roll: 0.3, pitch: 0 }, ms);
   expect(t.resume(2000)).toBe(false);

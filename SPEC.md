@@ -42,7 +42,7 @@ The final demonstration is a complete manually flown airport circuit: start from
 | A03 | Left-hand virtual yoke | Continuous rotation for roll and steering, left wrist height relative to neutral for pitch, visual yoke motion | [Gesture](docs/GESTURE_SPEC.md) |
 | A04 | Automatic ground/air routing | AI controls all direction channels while enabled, ground steering and elevator on runway, coordinated yaw in air | [Gesture](docs/GESTURE_SPEC.md) |
 | A05 | Hybrid input ownership | Non-direction controls remain physical/clickable in both modes; no AI throttle/ignition/brake | [Gesture](docs/GESTURE_SPEC.md) |
-| A06 | Calibration and loss handling | Neutral calibration, filtering, clutch/regrip, finite grace, pause/fallback, explicit resume | [Gesture](docs/GESTURE_SPEC.md) |
+| A06 | Calibration and loss handling | Neutral calibration, filtering, timed fade to neutral on hand loss, continuous flight and automatic regrip, explicit resume after manual or system pause | [Gesture](docs/GESTURE_SPEC.md) |
 | Q01 | Independent deterministic core | Fixed ticks; immutable snapshots; headless tests; explicit unit/sign conventions | [Architecture](ARCHITECTURE.md) |
 | Q02 | Privacy and runtime stability | No camera upload or recording by default; bounded memory/queues; cleanup; secure context | [Architecture](ARCHITECTURE.md) |
 | Q03 | Testing and demo | Full keyboard circuit, full AI circuit, failure and performance tests with real evidence | [Testing](docs/TESTING.md) |

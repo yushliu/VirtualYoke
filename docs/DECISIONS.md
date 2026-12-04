@@ -24,7 +24,7 @@ Revision 1.0. Confirmed product decisions reflect the discussion; engineering de
 | E03 | Actual 256 km world with seed regeneration, bounded LOD, Low/Medium/High | Profile chunk budgets and draw distance; do not reduce world size without approval |
 | E04 | Reference keys W/S, A/D, Q/E, R/F, B, G, M, P, 1/2; V AI switch, Esc pause | Reference README explicitly states W down/S up; use this despite less-specific/contrary build-plan wording. Check browser focus and accessibility |
 | E05 | AI model via MediaPipe Hand Landmarker, up to 2 detections, physical left drives axes, CPU/GPU worker feasibility, normalized wrist height for pitch | Highest-risk feasibility gate; no absolute metric depth claim. Ask user before any alternate gesture mapping |
-| E06 | 120 ms hold, neutral by 350 ms, pause after 500 ms of left-hand loss, explicit resume | Human tests; tune with evidence and approval if behavioral boundary changes |
+| E06 | 120 ms hold, neutral by 350 ms, simulation continues throughout left-hand loss, automatic neutral regrip | Human tests; tune with evidence and approval if behavioral boundary changes |
 | E07 | Default AI *preference* only; actual mode waits for permission/neutral/calibration; respect saved OFF | Browser camera privacy; no auto-engage or silent fallback in air |
 | E08 | Live compact/expanded map, pan/zoom/follow; manual pause only | Test full-screen map input focus and tracking loss; not real geographic map |
 | E09 | Simplified force and rate/torque model, forgiving stall and coordinated yaw, no altitude/heading hold | Tune aerodynamics and contact with headless and keyboard tests; log actual config |
@@ -71,6 +71,10 @@ The owner requested the integrated simulator and chose to receive the local buil
 ## 转向与接管时的手部位置 · 2026-12-03
 
 左转、右转校准和接管就绪均按左手倾角判断。开始或从暂停恢复时，操作者可以把左手放在镜头内任意舒服的位置。有效轻握并摆回中立倾角约 0.3 秒后，手动开始会把此刻的滤波手腕高度定为俯仰中立位。原先校准的上下行程仍然有效。连续飞行时保持该高度参考，短暂遮挡后重获相同姿势也沿用该参考。[手势规格](GESTURE_SPEC.md)
+
+## 飞行中左手出画 · 2026-12-03
+
+操作者将出画视为正常动作。飞行中丢失左手时，保留上次方向最多 120 ms，在距最后有效样本 350 ms 时回中，仿真时间和物理按键继续工作。离镜较久后，左手在任意可见位置轻握并保持中立倾角约 300 ms 即自动接回方向。主动暂停仍需手动继续，摄像头断开或识别进程故障仍会暂停并提示处理。[飞行页回归](../tests/ai-flight/production.spec.ts)
 
 ## Release blockers / open questions
 

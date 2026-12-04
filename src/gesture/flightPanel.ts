@@ -95,19 +95,16 @@ export function flightPanel(signal: AbortSignal, hooks: Hooks) {
       display();
     }
     const out = tracking.poll(now);
-    if (tracking.active && out.state !== previousState) {
+    if (!tracking.active) previousState = '';
+    else if (out.state !== previousState) {
       previousState = out.state;
       const names: Record<string, string> = {
         ENGAGED: '左手控制中', GRACE: '追踪中断，方向回中',
-        TRACKING_PAUSED: '追踪暂停',
+        WAITING_FOR_HAND: '飞行继续，方向已回中。左手入镜后轻握并摆正手腕，即可接回操纵。',
       };
       phase('左手操纵盘');
       status(names[out.state] ?? out.state);
       hooks.mark(message.textContent!);
-    }
-    if (out.pause) {
-      suspend('左手追踪丢失，重新轻握并摆正手腕后可手动继续');
-      status('左手追踪丢失，重新轻握并摆正手腕后可手动继续');
     }
     return out;
   }

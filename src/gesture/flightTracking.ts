@@ -96,19 +96,17 @@ export class FlightTracking {
     this.losing = false;
   }
   poll(now: number) {
-    if (!this.active) return { ...zero, gain: 0, pause: false, state: 'READY', stamp: -Infinity };
+    if (!this.active) return { ...zero, gain: 0, state: 'READY', stamp: -Infinity };
     const age = now - this.lastValid;
     // Rendering may run just before the next worker reply. Fade on wall time;
     // decide whether acquisition continuity actually broke when that sample arrives.
     const grace = this.losing || age > 120;
-    const pause = age >= 500;
-    const gain = pause ? 0 : Math.min(1, Math.max(0, (350 - age) / 230));
+    const gain = Math.min(1, Math.max(0, (350 - age) / 230));
     return {
       roll: gain ? this.held.roll * gain : 0,
       pitch: gain ? this.held.pitch * gain : 0,
       gain,
-      pause,
-      state: pause ? 'TRACKING_PAUSED' : grace ? 'GRACE' : 'ENGAGED',
+      state: gain === 0 ? 'WAITING_FOR_HAND' : grace ? 'GRACE' : 'ENGAGED',
       stamp: grace ? -Infinity : this.lastValid,
     };
   }

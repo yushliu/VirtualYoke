@@ -70,12 +70,12 @@ Estimate pitch and roll in camera units before normalization. Use the recent sam
 | READY | Valid profile and a fresh left grip with neutral tilt held for 300 ms anywhere in view. Explicit Start/Resume captures its current height and starts with zero pitch |
 | ENGAGED | Valid, fresh left-hand grip; apply normalized AI direction |
 | GRACE | Left hand lost or invalid frame; hold last value ≤120 ms from last valid frame, then ramp direction toward zero by 350 ms |
-| TRACKING_PAUSED | Deadline reached, camera/worker fault, ambiguous identity or sustained left-hand loss; pause simulation, visible reason, neutral direction |
-| REACQUIRE | Valid grip with neutral tilt for 300 ms can re-establish pitch from the current height. After a pause explicit Resume is required |
+| WAITING_FOR_HAND | Left hand missing, ambiguous or invalid beyond the fade interval. Flight keeps running with neutral direction until a valid grip returns |
+| REACQUIRE | After prolonged loss, a valid left grip with neutral tilt for 300 ms restores control automatically and uses the current wrist height as neutral pitch |
 
-All loss deadlines use monotonic wall time since the last valid left-hand sample. Hold the last command up to 120 ms, fade to neutral by 350 ms and pause at 500 ms. Right-hand visibility and physical inputs do not change these deadlines. While the left hand tracks, physical controls stay available without a time limit. Camera revocation, worker failure, a hidden tab or a mode change pauses flight.
+All loss deadlines use monotonic wall time since the last valid left-hand sample. Hold the last command up to 120 ms and fade to neutral by 350 ms. Flight continues for any duration of hand absence, including when only the right hand is visible. Engine, throttle and brake controls remain available throughout. Camera revocation, worker failure, a hidden tab or a mode change pauses flight.
 
-For short grace recovery, require stable, plausible left-hand grip and blend to current filtered input over ~200 ms; reject a jump or request neutral reacquisition if necessary. For any actual pause, do not auto-resume just because hands are visible. Resume button or P/Esc confirmation plus valid neutral tilt is required. Capture the current height and blend from neutral; keyboard fallback is a separate explicit switch. Mode change retains state, clears held direction/brake, pauses while new input is prepared. On reset, neutral filters and new session epoch; saved camera preference is not permission or engagement.
+For short grace recovery, require stable, plausible left-hand grip and blend to current filtered input over ~200 ms; reject a jump or request neutral reacquisition if necessary. After a manual or system pause, the Resume button or P/Esc confirmation plus valid neutral tilt is required to restart in AI mode. Capture the current height and blend from neutral. Keyboard fallback is a separate explicit switch. Mode change retains state, clears held direction/brake, pauses while new input is prepared. On reset, neutral filters and new session epoch; saved camera preference is not permission or engagement.
 
 ## 6. Feasibility and acceptance
 
