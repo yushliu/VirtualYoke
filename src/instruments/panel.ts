@@ -1,3 +1,4 @@
+import { localizeMarkup, setText } from '../language';
 import type { FlightReadout, StepResult } from '../simulation/flight';
 import { degrees, feet, feetPerMinute, knots } from '../core/units';
 import { limit } from '../simulation/aerodynamics';
@@ -59,6 +60,7 @@ export function mountPanel(root: HTMLElement) {
     <figcaption>${dialNames[i]} <b></b></figcaption></figure>`,
     )
     .join('');
+  localizeMarkup(root);
   const ids = ['ias-hand', 'horizon', 'alt-short', 'alt-long', 'turn-plane', 'slip-ball', 'rose', 'vsi-hand'];
   const nodes = ids.map((id) => root.querySelector('#' + id)!);
   const captions = [...root.querySelectorAll('figcaption b')];
@@ -87,7 +89,7 @@ export function mountPanel(root: HTMLElement) {
       if (node.getAttribute('transform') !== transforms[i]) node.setAttribute('transform', transforms[i]!);
     });
     captions.forEach((node, i) => {
-      if (node.textContent !== values[i]) node.textContent = values[i]!;
+      setText(node, values[i]!);
     });
   };
 }

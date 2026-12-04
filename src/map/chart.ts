@@ -1,3 +1,4 @@
+import { setText } from '../language';
 import { mapProjection, runwayCorners, runwayPoint, terrainHeight, WORLD, GF01 } from '../world/terrain';
 import { limit } from '../simulation/aerodynamics';
 import { degrees } from '../core/units';
@@ -84,9 +85,9 @@ export function mountMap(
     box.hidden = !expanded && !settings.compactMap;
     box.classList.toggle('expanded', expanded);
     open.setAttribute('aria-expanded', String(expanded));
-    open.textContent = expanded ? '返回视野 M' : '展开地图 M';
+    setText(open, expanded ? '返回视野 M' : '展开地图 M');
     compact.setAttribute('aria-pressed', String(settings.compactMap));
-    compact.textContent = settings.compactMap ? '收起小图' : '显示小图';
+    setText(compact, settings.compactMap ? '收起小图' : '显示小图');
     compact.hidden = expanded;
     follow.setAttribute('aria-pressed', String(settings.follow));
     dirty = true;

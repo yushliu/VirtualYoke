@@ -1,8 +1,11 @@
+import { mountLanguage, reportView, setText, translate } from '../language';
 import { drawHands } from './preview';
 import { Camera, type Sample } from '../vision/camera';
 import { LeftHandTracker, type Detection, type Shoulder } from './hands';
 import { Calibration, YokeFilter, YokeSignal, axes, median } from './yoke';
 import { instructions, labels, measureTrial, summarize, type Reading, type Trial } from './trials';
+
+mountLanguage();
 
 function element<T extends HTMLElement>(id: string) {
   return document.getElementById(id) as T;
@@ -24,6 +27,7 @@ const video = document.querySelector('video')!,
 const mirror = element<HTMLInputElement>('mirror'),
   condition = element<HTMLInputElement>('condition');
 const output = element<HTMLTextAreaElement>('output');
+const writeReport = reportView(output);
 const names = { neutral: '中立', up: '抬高', down: '放低', left: '左转', right: '右转' };
 const handInput = new YokeSignal();
 let tracker = new LeftHandTracker(),
@@ -62,7 +66,7 @@ function buttons() {
   stop.disabled = !on;
   identify.disabled = !ready || identified || !!identifyAt;
   collect.disabled = !identified || !cal.step || !!collectAt || (cal.collecting && retryAt > 0);
-  collect.textContent = cal.step ? (cal.collecting ? '重采' : '采集') + names[cal.step] + '位（2 秒准备）' : '已完成校准';
+  setText(collect, cal.step ? (cal.collecting ? '重采' : '采集') + names[cal.step] + '位（2 秒准备）' : '已完成校准');
   reset.disabled = !ready || !!trialStart;
   run.disabled = !ready || !cal.profile || !!trialStart || trials.length >= 240;
   cancel.disabled = !trialStart;
@@ -76,7 +80,7 @@ function abortRound(reason: string) {
   }
 }
 function status(s: string, active: boolean) {
-  element('status').textContent = s;
+  setText(element('status'), s);
   on = active;
   ready = s === '识别就绪';
   if (!on) {
@@ -88,11 +92,11 @@ function status(s: string, active: boolean) {
     cancelAnimationFrame(ticker);
     ticker = 0;
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-    readout.textContent = '摄像头已关闭';
-    prompt.textContent = '启用摄像头开始新会话，或生成本次数值报告。';
+    setText(readout, '摄像头已关闭');
+    setText(prompt, '启用摄像头开始新会话，或生成本次数值报告。');
   }
   if (ready) {
-    prompt.textContent = '请举起左手，手掌朝向镜头。';
+    setText(prompt, '请举起左手，手掌朝向镜头。');
     tick();
   }
   buttons();
@@ -106,9 +110,9 @@ function draw(hands: Detection[], shoulder: Shoulder | null) {
   drawHands(ctx, hands, width, height, shoulder);
 }
 function nextPrompt() {
-  prompt.textContent = cal.step
+  setText(prompt, cal.step
     ? instructions[cal.step] + '；点击采集后有 2 秒准备。'
-    : '校准完成。左手掌根放在左肩附近，轻握并摆正手腕后开始测量。';
+    : '校准完成。左手掌根放在左肩附近，轻握并摆正手腕后开始测量。');
 }
 function sample(s: Sample) {
   if (cal.profile && (width !== video.videoWidth || height !== video.videoHeight)) {
@@ -123,12 +127,13 @@ function sample(s: Sample) {
   draw(s.hands, s.leftShoulder);
   if (cal.collecting) {
     cal.add(obs.pose, s.timestamp, obs.reason);
-    progress.textContent = cal.message;
+    let feedback = cal.message;
     if (!cal.collecting && cal.attempts.length) {
       const a = cal.attempts.at(-1)!;
       if (a.step === 'up' || a.step === 'down')
-        progress.textContent += ' · 相对中立高度 ' + (a.value * 100).toFixed(1) + '%';
+        feedback += ' · 相对中立高度 ' + (a.value * 100).toFixed(1) + '%';
     }
+    setText(progress, feedback);
     if (!cal.collecting) {
       retryAt = 0;
       nextPrompt();
@@ -138,14 +143,14 @@ function sample(s: Sample) {
   const stabilized = handInput.update(cal.profile, obs.pose, s.timestamp);
   const filtered = filter.update(stabilized, s.timestamp);
   const raw = obs.pose && cal.profile ? axes(cal.profile, obs.pose) : null;
-  readout.textContent = [
+  setText(readout, [
     '帧 ' + s.seq + ' · ' + s.timestamp.toFixed(0) + ' ms · ' + width + ' × ' + height,
     '左手握持分数  ' + fmt(obs.left?.grip),
     '滚转  原始 ' + fmt(raw?.roll) + '  滤波 ' + fmt(filtered.roll),
     '俯仰  原始 ' + fmt(raw?.pitch) + '  滤波 ' + fmt(filtered.pitch),
     '掌形一致性 ' + fmt(raw?.quality) + '  ' + (cal.profile ? filtered.state : 'CALIBRATING'),
     obs.reason || (!s.leftShoulder ? '请让左肩入镜' : cal.profile && !raw ? '左手掌朝向偏离中立位' : '左手有效'),
-  ].join('\n');
+  ].join('\n'));
   if (trialStart) {
     const elapsed = s.timestamp - trialStart;
     if (labels[index] === 'regrip') {
@@ -183,7 +188,7 @@ function tick() {
     identifyAt = 0;
     identified = !!latest && now - latest.timestamp < 250 && tracker.identifyLeft(latest.hands);
     if (identified) nextPrompt();
-    else prompt.textContent = '未能确认。请把左手放在镜头内后重试。';
+    else setText(prompt, '未能确认。请把左手放在镜头内后重试。');
     buttons();
   }
   if (collectAt && now >= collectAt) {
@@ -197,7 +202,7 @@ function tick() {
     buttons();
   }
   if (latest && now - latest.timestamp > 350) {
-    readout.textContent = '等待新画面 · 左手信号过期';
+    setText(readout, '等待新画面 · 左手信号过期');
     ctx.clearRect(0, 0, width, height);
   }
   if (trialStart) {
@@ -222,7 +227,7 @@ function tick() {
       if (index === labels.length) {
         trialStart = 0;
         nextPrompt();
-        progress.textContent = '本轮完成 · 已测 ' + trials.length + ' 项。可生成报告或继续下一轮。';
+        setText(progress, '本轮完成 · 已测 ' + trials.length + ' 项。可生成报告或继续下一轮。');
         buttons();
       } else {
         trialStart = now;
@@ -241,8 +246,8 @@ function tick() {
           ? instructions[label] + '至一半行程，保持'
           : instructions[label];
       const message = index + 1 + '/8　' + text;
-      if (prompt.textContent !== message) prompt.textContent = message;
-      progress.textContent =
+      setText(prompt, message);
+      setText(progress,
         (prep
           ? '准备'
           : elapsed < prepareMs + halfMs
@@ -252,7 +257,7 @@ function tick() {
               : '保持并测量') +
         ' · ' +
         ((duration - elapsed) / 1000).toFixed(1) +
-        ' s';
+        ' s');
     }
   }
   ticker = requestAnimationFrame(tick);
@@ -281,31 +286,31 @@ function fresh() {
   interruptions = [];
   latest = undefined;
   condition.readOnly = false;
-  progress.textContent = '';
-  prompt.textContent = '举起自己的左手，手掌朝向镜头。';
+  setText(progress, '');
+  setText(prompt, '举起自己的左手，手掌朝向镜头。');
 }
 start.onclick = () => {
-  if (started && !window.confirm('开始新的测量会话？请先复制需要保留的报告。')) return;
+  if (started && !window.confirm(translate('开始新的测量会话？请先复制需要保留的报告。'))) return;
   started = new Date().toISOString();
   width = height = 0;
   frameRate = undefined;
   previous = [];
   fresh();
-  output.value = '';
-  element('scores').textContent = '';
+  writeReport();
+  setText(element('scores'), '');
   button('copy').disabled = true;
   void camera.start();
 };
 stop.onclick = () => camera.stop();
 identify.onclick = () => {
   identifyAt = performance.now() + 2000;
-  prompt.textContent = '举起左手，手掌朝向镜头，保持 2 秒。';
+  setText(prompt, '举起左手，手掌朝向镜头，保持 2 秒。');
   buttons();
 };
 collect.onclick = () => {
   if (cal.collecting) cal.timeout('手动重采当前动作');
   collectAt = performance.now() + 2000;
-  progress.textContent = '请就位，2 秒后开始采集';
+  setText(progress, '请就位，2 秒后开始采集');
   buttons();
 };
 reset.onclick = () => {
@@ -316,7 +321,7 @@ reset.onclick = () => {
 };
 run.onclick = () => {
   if (!condition.value.trim()) {
-    progress.textContent = '请填写本次测量条件。';
+    setText(progress, '请填写本次测量条件。');
     condition.focus();
     return;
   }
@@ -339,7 +344,7 @@ button('report').onclick = () => {
   const results = summarize(trials);
   const percent = (n: number | null) => (n === null ? '—' : (100 * n).toFixed(1) + '%');
   const score = (n: number | null) => fmt(n ?? undefined);
-  element('scores').textContent = [
+  setText(element('scores'), [
     '完成 ' +
       trials.length +
       ' 项 · ' +
@@ -366,37 +371,33 @@ button('report').onclick = () => {
       results.monotonicHeight.ordered +
       '/' +
       results.monotonicHeight.total,
-  ].join('\n');
-  output.value = JSON.stringify(
-    {
-      protocol: 'GestureFlight Phase 5 v4 (left shoulder-relative pitch)',
-      started,
-      environment: {
-        browser: navigator.userAgent,
-        width,
-        height,
-        frameRate,
-        previewMirrored: mirror.checked,
-        delegate: 'CPU worker',
-        sdk: '0.10.32',
-        model: 'FP16 v1',
-      },
-      frames: { ...camera.stats },
-      previousCalibrationRuns: previous,
-      ...summary(),
+  ].join('\n'));
+  writeReport({
+    protocol: 'GestureFlight Phase 5 v4 (left shoulder-relative pitch)',
+    started,
+    environment: {
+      browser: navigator.userAgent,
+      width,
+      height,
+      frameRate,
+      previewMirrored: mirror.checked,
+      delegate: 'CPU worker',
+      sdk: '0.10.32',
+      model: 'FP16 v1',
     },
-    null,
-    2,
-  );
+    frames: { ...camera.stats },
+    previousCalibrationRuns: previous,
+    ...summary(),
+  });
   button('copy').disabled = false;
 };
 button('copy').onclick = async () => {
   try {
     await navigator.clipboard.writeText(output.value);
-    progress.textContent = '已复制数值报告';
+    setText(progress, '已复制数值报告');
   } catch {
     output.select();
-    progress.textContent = '报告已选中，可按系统复制快捷键';
+    setText(progress, '报告已选中，可按系统复制快捷键');
   }
 };
 document.addEventListener('visibilitychange', () => {

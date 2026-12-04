@@ -100,6 +100,10 @@ The owner requested the integrated simulator and chose to receive the local buil
 
 操作者要求回到以左肩为参照的上一版手感。恢复 `db32b87` 的连续双轴映射、平滑和中立区。左腕转向和掌根高度同时生效。驾驶舱按当前操纵量显示左上、左下、右上或右下，也保留单独转向、抬头、压头和回中。[四个斜向回归](../tests/ai-flight/production.spec.ts)
 
+## 中英文界面切换 · 2026-12-03
+
+操作者要求在右上角切换中文与英文。首次访问沿用中文，明确选择的语言单独保存在本机浏览器中。驾驶舱、设置、全屏手势向导和测量页共用选择。切换时在当前页面更新显示，继续使用当前飞行、摄像头和采集进度。测量条件等操作者输入保留原文。[界面规格](UI_AUDIO_SAVE.md)
+
 ## Release blockers / open questions
 
 - Validate wrist-height travel, neutral stability and simultaneous tilt on the operator’s camera.

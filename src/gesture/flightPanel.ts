@@ -1,3 +1,4 @@
+import { setText } from '../language';
 import { LeftHandTracker } from './hands';
 import { Calibration, shoulderPitch, YokeSignal } from './yoke';
 import { drawHands } from './preview';
@@ -37,14 +38,14 @@ export function flightPanel(signal: AbortSignal, hooks: Hooks) {
   let step: GuideStep | null = null, prepareUntil = 0, retryAt = 0;
   let tracker = new LeftHandTracker(), cal = new Calibration(), format = '', previousState = '';
   function status(text: string) {
-    if (message.textContent !== text) message.textContent = text;
+    setText(message, text);
   }
   function phase(text: string) {
-    if (stage.textContent !== text) stage.textContent = text;
+    setText(stage, text);
   }
   function clear() {
     tracking.paused();
-    zone.textContent = '等待左肩和左手入镜';
+    setText(zone, '等待左肩和左手入镜');
     tracker = new LeftHandTracker();
     cal = new Calibration();
     prepareUntil = retryAt = 0;
@@ -54,10 +55,10 @@ export function flightPanel(signal: AbortSignal, hooks: Hooks) {
   function display() {
     home.classList.toggle('in-yoke-setup', setup);
     panel.hidden = !selected;
-    enable.textContent = selected ? '重新设定左手' : '左手设定 · 启用摄像头';
-    off.textContent = setup ? '取消设定，返回' : '关闭摄像头，切到键盘';
+    setText(enable, selected ? '重新设定左手' : '左手设定 · 启用摄像头');
+    setText(off, setup ? '取消设定，返回' : '关闭摄像头，切到键盘');
     retry.hidden = !setup || (online && (!readyModel || step === 'identify' || prepareUntil > 0 || retryAt > 0));
-    retry.textContent = online ? '重采这一步' : '重试摄像头';
+    setText(retry, online ? '重采这一步' : '重试摄像头');
     if (!setup) {
       delete panel.dataset.step;
       animate(null);
@@ -67,9 +68,9 @@ export function flightPanel(signal: AbortSignal, hooks: Hooks) {
     step = next;
     const i = guideSteps.indexOf(next);
     const [heading, instruction] = guideCopy[next];
-    element('guide-number').textContent = '步骤 ' + (i + 1) + ' / ' + guideSteps.length;
-    title.textContent = heading;
-    element('guide-instruction').textContent = instruction;
+    setText(element('guide-number'), '步骤 ' + (i + 1) + ' / ' + guideSteps.length);
+    setText(title, heading);
+    setText(element('guide-instruction'), instruction);
     panel.dataset.step = next;
     progress.forEach((item, n) => {
       item.classList.toggle('done', n < i);
@@ -106,7 +107,7 @@ export function flightPanel(signal: AbortSignal, hooks: Hooks) {
       if (side && vertical) direction = side + vertical;
       else if (side) direction = side + '转';
       else if (vertical) direction = vertical === '上' ? '抬头' : '压头';
-      if (turn.textContent !== direction) turn.textContent = direction;
+      setText(turn, direction);
     }
     if (!tracking.active) {
       previousState = '';
@@ -126,7 +127,7 @@ export function flightPanel(signal: AbortSignal, hooks: Hooks) {
       };
       phase('左手操纵盘');
       status(names[state] ?? state);
-      hooks.mark(message.textContent!);
+      hooks.mark(names[state] ?? state);
     }
     return out;
   }
@@ -183,7 +184,7 @@ export function flightPanel(signal: AbortSignal, hooks: Hooks) {
     const raw = handInput.update(cal.profile, obs.pose, s.timestamp);
     const pitch = raw?.pitch ?? (!cal.profile && obs.pose && obs.pose.shoulderOffset !== null ? shoulderPitch(obs.pose.shoulderOffset) : null);
     const label = !s.leftShoulder ? '请让左肩入镜 · 俯仰回中' : pitch === null ? '等待有效左手' : pitch > 0 ? '高于左肩 · 抬机头' : pitch < 0 ? '低于左肩 · 压机头' : '左肩附近 · 俯仰中立';
-    if (zone.textContent !== label) zone.textContent = label;
+    setText(zone, label);
     tracking.sample(raw, s.timestamp);
     hooks.sample(!!raw, now, tracking.active && tracking.poll(now).state === 'ENGAGED');
     hooks.wake();

@@ -1,3 +1,4 @@
+import { setText, translate } from '../language';
 import { degrees, knots } from '../core/units';
 import type { SimEvent, StepResult } from '../simulation/flight';
 import { GF01, runwayCoords } from '../world/terrain';
@@ -19,11 +20,15 @@ export function flightLog(signal: AbortSignal, buildFile:string) {
   }
   let current: StepResult,
     config = '';
+  function renderLog() {
+    field.value = lines.map(translate).join('\n');
+  }
+  document.addEventListener('gestureflight-language', renderLog, { signal });
   function write(entry: string) {
     if (!recording) return;
     lines.push(entry);
     if (lines.length > 1000) lines.splice(1, 1);
-    field.value = lines.join('\n');
+    renderLog();
     field.scrollTop = field.scrollHeight;
   }
   function mark(text: string) {
@@ -41,11 +46,11 @@ export function flightLog(signal: AbortSignal, buildFile:string) {
         landed = false;
         field.hidden = false;
         write(new Date().toISOString() + ' · ' + config + ' · ' + buildFile + ' · ' + navigator.userAgent);
-        button.textContent = '结束记录';
+        setText(button, '结束记录');
       } else {
         mark('结束记录');
         recording = false;
-        button.textContent = '记录下一次飞行';
+        setText(button, '记录下一次飞行');
       }
     },
     { signal },
@@ -127,7 +132,7 @@ export function flightLog(signal: AbortSignal, buildFile:string) {
       if (recording) {
         mark('航班重置，结束记录');
         recording = false;
-        button.textContent = '记录下一次飞行';
+        setText(button, '记录下一次飞行');
       }
     },
   };

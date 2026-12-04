@@ -1,3 +1,4 @@
+import { reportView, setText, translate } from '../language';
 import { flightPanel } from '../gesture/flightPanel';
 import { yokeDirection } from '../input/yokeDirection';
 import { FlightPerformance } from './flightPerformance';
@@ -29,7 +30,7 @@ export function mountWorkbench(): () => void {
     saved: ReturnType<SaveRepository['loadFlight']>;
   function notice(message: string) {
     const node = el('notice');
-    node.textContent = message;
+    setText(node, message);
     node.hidden = !message;
   }
   try {
@@ -60,7 +61,7 @@ export function mountWorkbench(): () => void {
       node = el(id);
       fields.set(id, node);
     }
-    if (node.textContent !== value) node.textContent = value;
+    setText(node, value);
   };
   let frameId = 0,
     lastEvent = 'GF01 · 09';
@@ -127,29 +128,26 @@ export function mountWorkbench(): () => void {
   el('yoke-off').addEventListener('click', () => switchMode(false), options);
   const perfButton = el('perf-toggle'),
     perfOutput = el<HTMLTextAreaElement>('perf-output');
+  const writeReport = reportView(perfOutput, listeners.signal);
   let cameraFormat = yoke.format;
   function finishMeasurement() {
     if (!meter) return;
-    perfOutput.value = JSON.stringify(
-      {
-        version: '0.1.0',
-        build: buildFile,
-        date: new Date().toISOString(),
-        seed: world.seed,
-        quality: settings.quality,
-        viewport: [innerWidth, innerHeight],
-        browser: navigator.userAgent,
-        camera: cameraFormat,
-        modeChanges,
-        resets,
-        ...meter.report(),
-      },
-      null,
-      2,
-    );
+    writeReport({
+      version: '0.1.0',
+      build: buildFile,
+      date: new Date().toISOString(),
+      seed: world.seed,
+      quality: settings.quality,
+      viewport: [innerWidth, innerHeight],
+      browser: navigator.userAgent,
+      camera: cameraFormat,
+      modeChanges,
+      resets,
+      ...meter.report(),
+    });
     perfOutput.hidden = false;
     meter = undefined;
-    perfButton.textContent = '开始性能测量';
+    setText(perfButton, '开始性能测量');
     show('perf-status', '报告已生成');
   }
   perfButton.addEventListener(
@@ -165,7 +163,7 @@ export function mountWorkbench(): () => void {
       modeChanges = resets = 0;
       cameraFormat = yoke.format;
       perfOutput.hidden = true;
-      perfButton.textContent = '结束并生成报告';
+      setText(perfButton, '结束并生成报告');
       wake();
     },
     options,
@@ -273,7 +271,7 @@ export function mountWorkbench(): () => void {
   el('new-world').addEventListener(
     'click',
     () => {
-      if (!window.confirm('生成新种子并回到 GF01 跑道？')) return;
+      if (!window.confirm(translate('生成新种子并回到 GF01 跑道？'))) return;
       const seed = crypto.getRandomValues(new Uint32Array(1))[0]!;
       preferences.close();
       resetFlight(seed === world.seed ? (seed + 1) >>> 0 : seed);
@@ -404,7 +402,7 @@ export function mountWorkbench(): () => void {
     show('power', power + '%');
     slider.value = power;
     brake.setAttribute('aria-pressed', String(s.appliedBrake > 0));
-    engine.firstChild!.textContent = s.engine === 'running' ? '关车 ' : '点火 ';
+    setText(engine.firstChild!, s.engine === 'running' ? '关车 ' : '点火 ');
     toggle.disabled =
       session.hasReason('hidden') ||
       session.hasReason('context') ||

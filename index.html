@@ -17,12 +17,13 @@
           <b>GF01</b><span>跑道 09 / 27</span><span id="flight-mode" class="mode">键盘飞行</span
           ><button id="settings">飞行选项</button>
         </div>
+        <div data-language-picker role="group" aria-label="界面语言"></div>
       </header>
       <section class="control-mode" aria-label="方向控制">
         <button id="yoke-enable">左手设定 · 启用摄像头</button>
         <span id="mode-hint"></span>
         <section id="yoke-panel" aria-label="左手操纵盘" hidden>
-          <div class="setup-only setup-top"><span class="setup-brand" lang="en">GestureFlight</span><span>左手操纵盘设定</span></div>
+          <div class="setup-only setup-top"><span class="setup-brand" lang="en">GestureFlight</span><span>左手操纵盘设定</span><div data-language-picker role="group" aria-label="界面语言"></div></div>
           <div class="setup-only setup-heading">
             <span id="guide-number"></span>
             <h2 id="guide-title" tabindex="-1" aria-live="polite" aria-atomic="true"></h2>
@@ -206,7 +207,7 @@
       </footer>
     </main>
     <dialog id="preferences" aria-labelledby="pref-title">
-      <h2 id="pref-title">飞行设置</h2>
+      <div class="dialog-heading"><h2 id="pref-title">飞行设置</h2><div data-language-picker role="group" aria-label="界面语言"></div></div>
       <label
         >地形精细度
         <select id="pref-quality">

@@ -566,3 +566,38 @@ test('T01/T28/T38/T39 local subpath real model with virtual camera, repeated rel
     ]),
   ).toEqual([['gestureflight.settings.v1'], [], []]);
 });
+
+test('changes language during calibration and diagonal flight without restarting the camera', async ({ page, context }) => {
+  await context.grantPermissions(['camera']);
+  await page.clock.install();
+  await installSyntheticHands(page);
+  await page.goto('./');
+  await page.locator('#yoke-enable').click();
+  await expect(page.locator('#yoke-stage')).toHaveText('正在识别');
+  await page.clock.runFor(1000);
+  const panel = page.locator('#yoke-panel');
+  await expect(panel).toHaveAttribute('data-step', 'neutral');
+  const track = await page.locator('video').evaluateHandle(v => ((v as HTMLVideoElement).srcObject as MediaStream).getVideoTracks()[0]!);
+  await panel.getByRole('button', { name: 'English' }).click();
+  await expect(panel).toHaveAttribute('data-step', 'neutral');
+  await expect(page.locator('#guide-title')).toHaveText('Make a relaxed grip');
+  await expect(page.locator('#guide-number')).toHaveText('Step 2 of 6');
+  const pose = (h: number, a: number) => page.evaluate(([h, a]) => Reflect.get(window, 'setPose')(h, a, true), [h, a]);
+  for (const [h, a] of [[0, 0], [0.12, 0], [-0.12, 0], [0, 0.48], [0, -0.48]] as const) {
+    await pose(h, a);
+    await page.clock.runFor(2500);
+  }
+  await page.locator('#toggle').click();
+  await pose(0.13, -0.25);
+  await page.clock.runFor(1300);
+  await expect(page.locator('#yoke-turn')).toHaveText('Up-right');
+  await expect(page.locator('#yoke-message')).toHaveText('Left-hand control active');
+  const elevator = await page.locator('#elevator').innerText();
+  await page.locator('header').getByRole('button', { name: '中文' }).click();
+  await page.clock.runFor(250);
+  await expect(page.locator('#yoke-turn')).toHaveText('右上');
+  await expect(page.locator('#elevator')).toHaveText(elevator);
+  await expect(page.locator('#status')).toHaveText('仿真运行中');
+  expect(await page.locator('video').evaluate((v, t) => ((v as HTMLVideoElement).srcObject as MediaStream).getVideoTracks()[0] === t, track)).toBe(true);
+  await track.dispose();
+});
